@@ -1,0 +1,61 @@
+{
+  "name": "better-chinese-flashcards",
+  "version": "1.0.0",
+  "description": "Flashcards for simplified and traditional Chinese, with spaced repetition.",
+  "homepage": "https://github.com/floris/better-chinese-flashcards",
+  "author": { "name": "Floris", "email": "floris@example.com" },
+  "main": "main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build:linux": "electron-builder --linux",
+    "build:mac": "electron-builder --mac",
+    "build:win": "electron-builder --win",
+    "build:all": "electron-builder --mac --linux --win",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^32.0.0",
+    "electron-builder": "^25.1.0"
+  },
+  "build": {
+    "appId": "com.betterchinese.flashcards",
+    "productName": "Better Chinese Flashcards",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "main.js",
+      "assets/**/*"
+    ],
+    "mac": {
+      "category": "public.app-category.education",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "icon": "assets/icon.png"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Education",
+      "icon": "assets/icon.png",
+      "maintainer": "Floris <floris@example.com>",
+      "description": "Flashcards for simplified and traditional Chinese, with spaced repetition."
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "assets/icon.png"
+    }
+  },
+  "allowScripts": {
+    "electron@32.3.3": true
+  }
+}

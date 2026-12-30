@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Better Chinese Flashcards — Simplified &amp; Traditional</title>
+<style>
+:root{
+  --bg:#f6f3ee; --card:#ffffff; --ink:#22221f; --muted:#6d6a62; --accent:#b33a2b; --accent2:#1f6f5a; --border:#ddd6ca; --soft:#efe9dd; --good:#1f6f5a; --hard:#b7791f; --again:#b33a2b; --easy:#3b6bb3;
+  --shadow:0 10px 30px rgba(0,0,0,.08);
+}
+body.dark{ --bg:#151412; --card:#232120; --ink:#ece8e0; --muted:#a8a39a; --border:#3a3632; --soft:#2e2b27; --shadow:0 10px 30px rgba(0,0,0,.4); }
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);}
+header{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--border);padding:14px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:22px;margin:0;letter-spacing:.2px}
+h1 span{color:var(--accent)}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{border:1px solid var(--border);background:var(--soft);color:var(--ink);padding:8px 12px;border-radius:999px;cursor:pointer;font-weight:600}
+nav button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.pill{border:1px solid var(--border);background:var(--soft);border-radius:999px;padding:5px 10px;font-size:13px}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+section{display:none}
+section.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.cardbox{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.cardbox h2{margin:0 0 8px;font-size:15px}
+.big{font-size:32px;font-weight:800}
+.flash{max-width:760px;margin:18px auto;background:var(--card);border:1px solid var(--border);border-radius:22px;padding:28px;box-shadow:var(--shadow);text-align:center;min-height:340px;position:relative;cursor:pointer}
+.flash .script{font-size:64px;font-weight:800;line-height:1.2;font-family:"Noto Serif SC","Songti SC",serif}
+.flash .alt{font-size:20px;color:var(--muted)}
+.flash .pinyin{font-size:24px;margin-top:12px}
+.flash .meaning{font-size:28px;font-weight:700;margin-top:10px}
+.flash .example{margin-top:18px;text-align:left;border-top:1px dashed var(--border);padding-top:16px}
+.flash .example .zh{font-size:22px;font-weight:700}
+.flash .example .en{color:var(--muted)}
+.meta{color:var(--muted);font-size:13px;margin-top:8px}
+.flipbtn{margin-top:18px;background:var(--accent);color:#fff;border:0;padding:11px 20px;border-radius:999px;font-weight:700;cursor:pointer}
+.grades{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.grade{border:0;color:#fff;padding:12px 16px;border-radius:12px;cursor:pointer;font-weight:700;min-width:120px}
+.grade small{display:block;font-weight:400;opacity:.9;font-size:12px}
+.a{background:var(--again)} .h{background:var(--hard)} .g{background:var(--good)} .e{background:var(--easy)}
+.progress{height:10px;background:var(--soft);border-radius:999px;overflow:hidden;margin:12px auto;max-width:760px}
+.progress div{height:100%;background:var(--accent2);width:0%}
+form .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+textarea{min-height:70px}
+button.primary{background:var(--accent);color:#fff;border:0;padding:11px 18px;border-radius:10px;font-weight:700;cursor:pointer}
+button.secondary{background:var(--soft);color:var(--ink);border:1px solid var(--border);padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:600}
+button.danger{background:var(--again);color:#fff;border:0;padding:8px 12px;border-radius:8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;background:var(--card)}
+th,td{border-bottom:1px solid var(--border);padding:9px 10px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted)}
+.badge{display:inline-block;padding:3px 8px;border-radius:999px;background:var(--soft);font-size:12px;font-weight:700}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.toolbar input{flex:1;min-width:180px}
+.muted{color:var(--muted)} .small{font-size:13px}
+.flex{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chart{display:flex;align-items:flex-end;gap:6px;height:120px;border-bottom:1px solid var(--border);padding-bottom:0}
+.bar{flex:1;background:var(--accent2);border-radius:6px 6px 0 0;min-height:4px}
+.deckrow{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border-radius:6px;font-size:12px}
+.empty{text-align:center;padding:30px;color:var(--muted)}
+@media(max-width:700px){ .flash .script{font-size:44px} .flash{padding:20px} }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Better <span>Chinese</span> Flashcards</h1><div class="muted small">Simplified &amp; Traditional · spaced repetition · your own cards</div></div>
+  <nav id="tabs">
+    <button data-view="study" class="active">Study</button>
+    <button data-view="browse">Browse</button>
+    <button data-view="add">Add card</button>
+    <button data-view="decks">Decks</button>
+    <button data-view="stats">Stats</button>
+    <button data-view="import">Import / Export</button>
+  </nav>
+  <div class="flex"><span class="pill" id="duePill">Due: 0</span><span class="pill" id="totalPill">Cards: 0</span><button class="secondary" id="themeBtn">Dark / Light</button></div>
+</header>
+
+<main>
+<!-- STUDY -->
+<section id="view-study" class="active">
+  <div class="toolbar">
+    <label class="small">Deck <select id="studyDeck" style="width:auto;display:inline-block"></select></label>
+    <label class="flex small"><input type="checkbox" id="showPinyinFront" style="width:auto"> Show pinyin on front</label>
+    <label class="flex small"><input type="checkbox" id="showMeaningFront" style="width:auto"> Show meaning on front</label>
+    <select id="scriptPref" style="width:auto"><option value="both">Simplified + Traditional</option><option value="simplified">Simplified only</option><option value="traditional">Traditional only</option></select>
+    <label class="small">New / day <input id="newPerDay" type="number" min="1" max="100" style="width:70px;display:inline-block"></label>
+    <button class="secondary" id="rebuildQueue">Rebuild queue</button>
+  </div>
+  <div class="progress"><div id="progressFill"></div></div>
+  <p class="muted small" id="queueInfo" style="text-align:center"></p>
+  <div id="studyArea"></div>
+  <p class="muted small" style="text-align:center">Keyboard: <kbd>Space</kbd> flip · <kbd>1</kbd> Again · <kbd>2</kbd> Hard · <kbd>3</kbd> Good · <kbd>4</kbd> Easy · <kbd>Enter</kbd> flip</p>
+</section>
+
+<!-- BROWSE -->
+<section id="view-browse">
+  <div class="toolbar">
+    <input id="search" placeholder="Search simplified, traditional, pinyin, meaning, tags…">
+    <select id="browseDeck" style="width:auto"></select>
+    <select id="browseStatus" style="width:auto"><option value="">All statuses</option><option value="new">New</option><option value="learning">Learning</option><option value="review">Review</option><option value="due">Due</option><option value="mastered">Mastered</option></select>
+    <span class="muted small" id="browseCount"></span>
+  </div>
+  <div style="overflow-x:auto"><table id="browseTable"><thead><tr><th>Simplified</th><th>Traditional</th><th>Pinyin</th><th>Meaning</th><th>Deck</th><th>Status</th><th>Due</th><th></th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<!-- ADD -->
+<section id="view-add">
+  <div class="cardbox">
+    <h2 id="formTitle">Add a new card</h2>
+    <form id="cardForm">
+      <input type="hidden" id="editingId">
+      <div class="row">
+        <div><label>Deck</label><select id="fDeck"></select></div>
+        <div><label>HSK level (optional)</label><input id="fHsk" type="number" min="1" max="6" placeholder="1"></div>
+        <div><label>Tags (comma-separated)</label><input id="fTags" placeholder="food, travel, verb"></div>
+      </div>
+      <div class="row">
+        <div><label>Simplified *</label><input id="fSimp" placeholder="你好"></div>
+        <div><label>Traditional *</label><input id="fTrad" placeholder="你好"></div>
+        <div><label>Pinyin</label><input id="fPinyin" placeholder="nǐ hǎo"></div>
+        <div><label>Meaning (English) *</label><input id="fMeaning" placeholder="hello"></div>
+      </div>
+      <div class="row">
+        <div><label>Example sentence — Chinese</label><input id="fExZh" placeholder="你好，我叫…"></div>
+        <div><label>Example sentence — English</label><input id="fExEn" placeholder="Hello, my name is…"></div>
+        <div><label>Notes</label><input id="fNotes" placeholder="tone tips, radicals…"></div>
+      </div>
+      <div class="flex" style="margin-top:14px">
+        <button type="submit" class="primary" id="saveBtn">Save card</button>
+        <button type="button" class="secondary" id="clearForm">Clear form</button>
+        <span class="muted small">Traditional is auto-filled from Simplified if you leave it blank.</span>
+      </div>
+    </form>
+  </div>
+  <p class="muted small" id="formMsg">Tip: add one card, then flip to <b>Study</b> to review it. Bulk entry is easier via Import / Export (CSV or JSON).</p>
+</section>
+
+<!-- DECKS -->
+<section id="view-decks">
+  <div class="cardbox" style="margin-bottom:16px">
+    <h2>Create a deck</h2>
+    <form id="deckForm" class="flex"><input id="newDeckName" placeholder="e.g. Mandarin for travel" style="flex:1;min-width:220px"><input id="newDeckDesc" placeholder="Description (optional)" style="flex:1;min-width:220px"><button class="primary">Create deck</button></form>
+  </div>
+  <div id="deckList"></div>
+</section>
+
+<!-- STATS -->
+<section id="view-stats">
+  <div class="grid" id="statCards"></div>
+  <div class="cardbox" style="margin-top:16px">
+    <h2>Reviews — last 14 days</h2><div class="chart" id="chart"></div><div class="muted small" id="chartLabels"></div>
+  </div>
+  <div class="cardbox" style="margin-top:16px"><h2>By deck</h2><div id="deckStats"></div></div>
+</section>
+
+<!-- IMPORT -->
+<section id="view-import">
+  <div class="grid">
+    <div class="cardbox">
+      <h2>Export your decks</h2>
+      <p class="muted small">Download all decks and cards as JSON (with progress), or as CSV for spreadsheets.</p>
+      <div class="flex"><button class="primary" id="exportJson">Download JSON</button><button class="secondary" id="exportCsv">Download CSV</button></div>
+    </div>
+    <div class="cardbox">
+      <h2>Import JSON</h2>
+      <p class="muted small">Paste a previously exported file, or choose a file. Cards are merged by ID; duplicates by simplified+deck are skipped.</p>
+      <textarea id="jsonInput" placeholder='[{"simplified":"你好","traditional":"你好","pinyin":"nǐ hǎo","meaning":"hello"}]'></textarea>
+      <div class="flex" style="margin-top:10px"><input type="file" id="jsonFile" accept=".json,application/json" style="width:auto"><button class="primary" id="importJson">Import JSON</button></div>
+      <div class="muted small" id="jsonMsg"></div>
+    </div>
+    <div class="cardbox">
+      <h2>Import CSV</h2>
+      <p class="muted small">Columns: <code>simplified, traditional, pinyin, meaning, deck, hsk, tags, example_zh, example_en, notes</code>. Header row required.</p>
+      <textarea id="csvInput" placeholder="simplified,traditional,pinyin,meaning,deck,hsk,tags,example_zh,example_en,notes&#10;你好,你好,nǐ hǎo,hello,HSK 1,1,greeting,你好吗？,How are you?,"></textarea>
+      <div class="flex" style="margin-top:10px"><input type="file" id="csvFile" accept=".csv,text/csv" style="width:auto"><button class="primary" id="importCsv">Import CSV</button><button class="secondary" id="sampleCsv">Download sample CSV</button></div>
+      <div class="muted small" id="csvMsg"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+const LS_KEY='better-chinese-flashcards-v1';
+const uid=()=> 'c_'+Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const todayStr=()=>new Date().toISOString().slice(0,10);
+function fmtDue(ts){ if(!ts) return '—'; const d=new Date(ts); return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }
+function statusOf(c){ if(c.state.reps===0) return 'new'; if(c.state.interval>=21) return 'mastered'; if(c.state.interval>0 && c.state.interval<21) return 'review'; return 'learning'; }
+
+const SEED_DECKS=[
+ {id:'hs1',name:'HSK 1',desc:'The first 150 core words'},
+ {id:'hs2',name:'HSK 2',desc:'Travel, daily life and basic verbs'},
+ {id:'phrases',name:'Common phrases',desc:'Greetings, shopping and everyday expressions'},
+];
+const SEED_CARDS=[
+ // deck, simp, trad, pinyin, meaning, hsk, exZh, exEn
+ ['hs1','你好','你好','nǐ hǎo','hello','1','你好，我叫李明。','Hello, my name is Li Ming.'],
+ ['hs1','我','我','wǒ','I; me','1','我是一名学生。','I am a student.'],
+ ['hs1','你','你','nǐ','you','1','你好吗？','How are you?'],
+ ['hs1','他','他','tā','he; him','1','他是我的朋友。','He is my friend.'],
+ ['hs1','她','她','tā','she; her','1','她是老师。','She is a teacher.'],
+ ['hs1','是','是','shì','to be','1','我是一名学生。','I am a student.'],
+ ['hs1','好','好','hǎo','good','1','我很好，谢谢。','I am fine, thank you.'],
+ ['hs1','人','人','rén','person; people','1','这个人是我的老师。','This person is my teacher.'],
+ ['hs1','大','大','dà','big','1','这是一间大房子。','This is a big house.'],
+ ['hs1','小','小','xiǎo','small','1','小孩子在学校。','The child is at school.'],
+ ['hs1','上','上','shàng','up; on','1','书在桌子上。','The book is on the table.'],
+ ['hs1','下','下','xià','down; under','1','水在杯子下面。','The water is under the cup.'],
+ ['hs1','在','在','zài','at; in','1','我在学校。','I am at school.'],
+ ['hs1','去','去','qù','to go','1','我去商店。','I go to the shop.'],
+ ['hs1','来','来','lái','to come','1','请来坐。','Please come and sit.'],
+ ['hs1','有','有','yǒu','to have','1','我有一本书。','I have a book.'],
+ ['hs1','不','不','bù','not; no','1','我不去。','I am not going.'],
+ ['hs1','会','會','huì','can; will','1','我会说汉语。','I can speak Chinese.'],
+ ['hs1','能','能','néng','can; be able to','1','我能走路。','I can walk.'],
+ ['hs1','可以','可以','kěyǐ','can; may','1','你可以进来了。','You may come in.'],
+ ['hs1','一','一','yī','one','1','',''],
+ ['hs1','二','二','èr','two','1','',''],
+ ['hs1','三','三','sān','three','1','',''],
+ ['hs1','四','四','sì','four','1','',''],
+ ['hs1','五','五','wǔ','five','1','',''],
+ ['hs1','六','六','liù','six','1','',''],
+ ['hs1','七','七','qī','seven','1','',''],
+ ['hs1','八','八','bā','eight','1','',''],
+ ['hs1','九','九','jiǔ','nine','1','',''],
+ ['hs1','十','十','shí','ten','1','',''],
+ ['hs1','百','百','bǎi','hundred','1','',''],
+ ['hs1','千','千','qiān','thousand','1','',''],
+ ['hs1','万','萬','wàn','ten thousand','1','',''],
+ ['hs1','天','天','tiān','day; sky','1','今天天气很好。','The weather is good today.'],
+ ['hs1','年','年','nián','year','1','今年我二十岁。','I am twenty years old this year.'],
+ ['hs1','月','月','yuè','month; moon','1','这个月我很忙。','This month I am busy.'],
+ ['hs1','日','日','rì','day; sun','1','',''],
+ ['hs1','时间','時間','shíjiān','time','1','时间几点？','What time is it?'],
+ ['hs1','今天','今天','jīntiān','today','1','今天是星期一。','Today is Monday.'],
+ ['hs1','昨天','昨天','zuótiān','yesterday','1','昨天我去商店。','Yesterday I went to the shop.'],
+ ['hs1','明天','明天','míngtiān','tomorrow','1','明天我去学校。','Tomorrow I go to school.'],
+ ['hs1','现在','現在','xiànzài','now','1','现在几点？','What time is it now?'],
+ ['hs1','早','早','zǎo','early; morning','1','我早上起床。','I get up in the morning.'],
+ ['hs1','晚','晚','wǎn','late; evening','1','晚上我看电视。','In the evening I watch TV.'],
+ ['hs1','吃','吃','chī','to eat','1','我吃米饭。','I eat rice.'],
+ ['hs1','喝','喝','hē','to drink','1','我喝水。','I drink water.'],
+ ['hs1','说','說','shuō','to speak; to say','1','我会说汉语。','I can speak Chinese.'],
+ ['hs1','问','問','wèn','to ask','1','我问老师一个问题。','I ask the teacher a question.'],
+ ['hs1','答','答','dá','to answer','1','',''],
+ ['hs1','看','看','kàn','to look; to see','1','我看电视。','I watch TV.'],
+ ['hs1','听','聽','tīng','to listen','1','我听音乐。','I listen to music.'],
+ ['hs1','读','讀','dú','to read','1','我读一本书。','I read a book.'],
+ ['hs1','写','寫','xiě','to write','1','我写一封信。','I write a letter.'],
+ ['hs1','学','學','xué','to learn; to study','1','我学汉语。','I learn Chinese.'],
+ ['hs1','做','做','zuò','to do; to make','1','我做饭。','I cook.'],
+ ['hs1','买','買','mǎi','to buy','1','我买一本书。','I buy a book.'],
+ ['hs1','卖','賣','mài','to sell','1','商店卖东西。','The shop sells things.'],
+ ['hs1','住','住','zhù','to live; to reside','1','我住在北京。','I live in Beijing.'],
+ ['hs1','家','家','jiā','home; family','1','我回家。','I go home.'],
+ ['hs1','学校','學校','xuéxiào','school','1','我在学校学习。','I study at school.'],
+ ['hs1','学生','學生','xuéshēng','student','1','我是学生。','I am a student.'],
+ ['hs1','老师','老師','lǎoshī','teacher','1','我的老师是李老师。','My teacher is Teacher Li.'],
+ ['hs1','朋友','朋友','péngyou','friend','1','这是我的朋友。','This is my friend.'],
+ ['hs1','汉语','漢語','Hànyǔ','Chinese language','1','我学汉语。','I learn Chinese.'],
+ ['hs1','中国','中國','Zhōngguó','China','1','中国很大。','China is big.'],
+ ['hs1','美国','美國','Měiguó','United States','1','',''],
+ ['hs1','钱','錢','qián','money','1','我没有钱。','I have no money.'],
+ ['hs1','多少','多少','duōshao','how much; how many','1','多少钱？','How much does it cost?'],
+ ['hs1','什么','什麼','shénme','what','1','你想要什么？','What do you want?'],
+ ['hs1','谁','誰','shuí','who','1','这是谁？','Who is this?'],
+ ['hs1','哪','哪','nǎ','which','1','你住在哪？','Where do you live?'],
+ ['hs1','那','那','nà','that','1','那个人是谁？','Who is that person?'],
+ ['hs1','这','這','zhè','this','1','这本书很好。','This book is good.'],
+ ['hs1','也','也','yě','also; too','1','我也去商店。','I also go to the shop.'],
+ ['hs1','就','就','jiù','just; right away','1','我马上就去。','I will go right away.'],
+ ['hs1','才','才','cái','only; only then','1','我才知道。','I only just found out.'],
+ ['hs1','又','又','yòu','again','1','我又去商店。','I go to the shop again.'],
+ ['hs1','还','還','hái','still; also','1','我还有一本书。','I still have a book.'],
+ ['hs1','没有','沒有','méiyǒu','have not; no','1','我没有钱。','I have no money.'],
+ ['hs1','东西','東西','dōngxi','thing','1','我买东西。','I buy things.'],
+ ['hs2','机场','機場','jīchǎng','airport','2','我们去机场。','We go to the airport.'],
+ ['hs2','医生','醫生','yīshēng','doctor','2','医生给我看病。','The doctor examines me.'],
+ ['hs2','医院','醫院','yīyuàn','hospital','2','我去医院看病。','I go to the hospital.'],
+ ['hs2','工作','工作','gōngzuò','work; job','2','我每天工作。','I work every day.'],
+ ['hs2','电脑','電腦','diǎnǎo','computer','2','我用电脑写信。','I use a computer to write letters.'],
+ ['hs2','手机','手機','shǒujī','mobile phone','2','我用手机打电话。','I use my phone to call.'],
+ ['hs2','电视','電視','diànshì','television','2','我晚上看电视。','I watch TV in the evening.'],
+ ['hs2','电影','電影','diànyǐng','movie','2','我们看电影。','We watch a movie.'],
+ ['hs2','图书','圖書','túshū','book','2','图书在书架上。','The books are on the shelf.'],
+ ['hs2','故事','故事','gùshì','story','2','我想听一个故事。','I want to hear a story.'],
+ ['hs2','音乐','音樂','yīnyuè','music','2','我听音乐。','I listen to music.'],
+ ['hs2','唱歌','唱歌','chànggē','to sing a song','2','我喜欢唱歌。','I like singing.'],
+ ['hs2','跳舞','跳舞','tiàowǔ','to dance','2','她喜欢跳舞。','She likes dancing.'],
+ ['hs2','游泳','游泳','yóuyǒng','to swim','2','夏天我去游泳。','In summer I go swimming.'],
+ ['hs2','跑步','跑步','pǎobù','to jog; to run','2','我每天跑步。','I jog every day.'],
+ ['hs2','旅行','旅行','lǚxíng','travel','2','我喜欢旅行。','I like travelling.'],
+ ['hs2','飞机','飛機','fēijī','airplane','2','我坐飞机去北京。','I fly to Beijing.'],
+ ['hs2','火车','火車','huǒchē','train','2','我坐火车去上海。','I take the train to Shanghai.'],
+ ['hs2','车站','車站','chēzhàn','station','2','车站在那里。','The station is over there.'],
+ ['hs2','银行','銀行','yínháng','bank','2','我去银行取钱。','I go to the bank to withdraw money.'],
+ ['hs2','钱包','錢包','qiánbāo','wallet','2','我的钱包不见了。','My wallet is missing.'],
+ ['hs2','衣服','衣服','yīfu','clothes','2','我买一件衣服。','I buy a piece of clothing.'],
+ ['hs2','鞋','鞋','xié','shoes','2','我的鞋子很大。','My shoes are big.'],
+ ['hs2','眼睛','眼睛','yǎnjīng','eyes','2','她的眼睛很美。','Her eyes are beautiful.'],
+ ['hs2','手','手','shǒu','hand','2','我的手很冷。','My hands are cold.'],
+ ['hs2','头','頭','tóu','head','2','我头痛。','I have a headache.'],
+ ['hs2','头发','頭髮','tóufà','hair','2','她的头发很长。','Her hair is long.'],
+ ['hs2','脸','臉','liǎn','face','2','你脸红了。','Your face is red.'],
+ ['hs2','身体','身體','shēntǐ','body','2','我身体很好。','My body is healthy.'],
+ ['hs2','姐姐','姐姐','jiějie','older sister','2','我有一个姐姐。','I have an older sister.'],
+ ['hs2','哥哥','哥哥','gēge','older brother','2','我有一个哥哥。','I have an older brother.'],
+ ['hs2','弟弟','弟弟','dìdì','younger brother','2','我有一个弟弟。','I have a younger brother.'],
+ ['hs2','妹妹','妹妹','mèimei','younger sister','2','我有一个妹妹。','I have a younger sister.'],
+ ['hs2','爸爸','爸爸','bàba','dad','2','我爸爸是医生。','My dad is a doctor.'],
+ ['hs2','妈妈','媽媽','māma','mom','2','我妈妈做饭。','My mom cooks.'],
+ ['hs2','爷爷','爺爺','yéye','grandfather','2','我爷爷住在北京。','My grandfather lives in Beijing.'],
+ ['hs2','奶奶','奶奶','nǎinai','grandmother','2','我奶奶很慈祥。','My grandmother is kind.'],
+ ['hs2','妻子','妻子','qīzǐ','wife','2','',''],
+ ['hs2','丈夫','丈夫','zhàngfǔ','husband','2','',''],
+ ['hs2','结婚','結婚','jiéhūn','to marry','2','他们结婚了。','They got married.'],
+ ['hs2','咖啡','咖啡','kāfēi','coffee','2','我喝咖啡。','I drink coffee.'],
+ ['hs2','牛奶','牛奶','niúrǔ','milk','2','我喝牛奶。','I drink milk.'],
+ ['hs2','面条','麵條','miàntiáo','noodles','2','我吃面条。','I eat noodles.'],
+ ['hs2','米饭','米飯','mǐfàn','rice','2','我吃米饭。','I eat rice.'],
+ ['hs2','水','水','shuǐ','water','2','喝水。','Drink water.'],
+ ['hs2','茶','茶','chá','tea','2','我喝茶。','I drink tea.'],
+ ['hs2','饭','飯','fàn','meal; rice','2','我们吃饭。','We eat a meal.'],
+ ['hs2','早饭','早飯','zǎofàn','breakfast','2','我吃早饭。','I eat breakfast.'],
+ ['hs2','午饭','午飯','wǔfàn','lunch','2','我吃午饭。','I eat lunch.'],
+ ['hs2','晚饭','晚飯','wǎnfàn','dinner','2','我们吃晚饭。','We eat dinner.'],
+ ['hs2','房间','房間','fángjiān','room','2','我的房间很大。','My room is big.'],
+ ['hs2','房子','房子','fángzi','house','2','这是一间房子。','This is a house.'],
+ ['hs2','楼','樓','lú','building','2','这栋楼很高。','This building is tall.'],
+ ['hs2','门','門','mén','door; gate','2','门开了。','The door opened.'],
+ ['hs2','窗口','窗口','chāngkǒu','window','2','窗口开了。','The window opened.'],
+ ['hs2','桌子','桌子','zhuōzi','table','2','书在桌子上。','The book is on the table.'],
+ ['hs2','椅子','椅子','yǐzi','chair','2','请坐椅子。','Please sit on the chair.'],
+ ['hs2','床','床','chuáng','bed','2','我睡在床上。','I sleep on the bed.'],
+ ['hs2','被子','被子','bèizi','quilt','2','我盖被子。','I cover myself with a quilt.'],
+ ['phrases','谢谢','謝謝','xièxie','thank you','1','谢谢你！','Thank you!'],
+ ['phrases','对不起','對不起','duìbuqǐ','sorry','1','对不起，我迟到了。','Sorry, I am late.'],
+ ['phrases','没关系','沒關係','méi guānxi','no problem; it\'s OK','1','没关系。','No problem.'],
+ ['phrases','请','請','qǐng','please','1','请坐。','Please sit down.'],
+ ['phrases','再见','再見','zàijiàn','goodbye','1','再见！','Goodbye!'],
+ ['phrases','早安','早安','zǎo ān','good morning','1','早安！','Good morning!'],
+ ['phrases','晚安','晚安','wǎn ān','good night','1','晚安。','Good night.'],
+ ['phrases','多少钱','多少錢','duōshao qián','how much? (price)','1','这本书多少钱？','How much is this book?'],
+ ['phrases','太贵了','太貴了','tài guì le','too expensive','1','太贵了！','Too expensive!'],
+ ['phrases','方便','方便','fāngbiàn','convenient','1','这里很方便。','It is convenient here.'],
+ ['phrases','慢慢来','慢慢來','mànmàn lái','take it slow','1','慢慢来，别急。','Take it slow, don\'t rush.'],
+ ['phrases','没问题','沒問題','méi wèntí','no problem','1','没问题！','No problem!'],
+ ['phrases','可以吗','可以嗎','kěyǐ ma','can I? / may I?','1','我可以进来了吗？','May I come in?'],
+ ['phrases','你好吗','你好嗎','nǐ hǎo ma','how are you?','1','你好吗？','How are you?'],
+ ['phrases','我很好','我很好','wǒ hěn hǎo','I am fine','1','我很好，谢谢。','I am fine, thanks.'],
+ ['phrases','不客气','不客氣','bú kèqi','you\'re welcome','1','不客气。','You\'re welcome.'],
+ ['phrases','喜欢','喜歡','xǐhuan','to like','1','我喜欢汉语。','I like Chinese.'],
+ ['phrases','不喜欢','不喜歡','bù xǐhuan','don\'t like','1','我不喜欢吃面条。','I don\'t like eating noodles.'],
+ ['phrases','真的吗','真的嗎','zhēnde ma','really?','1','真的吗？','Really?'],
+ ['phrases','是的','是的','shìde','yes','1','是的，我去。','Yes, I go.'],
+ ['phrases','不是','不是','búshì','no; not','1','不是，我不去。','No, I am not going.'],
+ ['phrases','好的','好的','hǎo de','OK; all right','1','好的，我知道了。','OK, I know.'],
+ ['phrases','行','行','xíng','OK; fine','1','行，就这样吧。','OK, let\'s do it that way.'],
+];
+
+function seedState(){
+  const now=Date.now();
+  return {
+    version:1, decks:SEED_DECKS,
+    cards:SEED_CARDS.map(([deck,simp,trad,py,meaning,hsk,exZh,exEn],i)=>({
+      id:uid()+i, deckId:deck, simplified:simp, traditional:trad, pinyin:py, meaning, hsk:hsk?parseInt(hsk):null,
+      tags:[], exampleZh:exZh, exampleEn:exEn, notes:'', createdAt:now,
+      state:{reps:0,ease:2.5,interval:0,due:now,lastReview:null,lapses:0}
+    })),
+    settings:{script:'both',showPinyinFront:false,showMeaningFront:false,newPerDay:20,selectedDeck:'all',theme:'light'},
+    log:[], session:{done:0,total:0,correct:0}
+  };
+}
+function load(){ try{ const raw=localStorage.getItem(LS_KEY); if(raw) return JSON.parse(raw); }catch(e){} const s=seedState(); localStorage.setItem(LS_KEY,JSON.stringify(s)); return s; }
+let state=load();
+function save(){ localStorage.setItem(LS_KEY,JSON.stringify(state)); refreshHeader(); }
+function deckName(id){ const d=state.decks.find(d=>d.id===id); return d?d.name:'(deleted)'; }
+function isDue(c){ return c.state.due<=Date.now(); }
+
+// ---------- Navigation ----------
+document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('active')); b.classList.add('active');
+  document.querySelectorAll('main > section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('view-'+b.dataset.view).classList.add('active');
+  if(b.dataset.view==='browse') renderBrowse();
+  if(b.dataset.view==='decks') renderDecks();
+  if(b.dataset.view==='stats') renderStats();
+  if(b.dataset.view==='study'){ if(!queue.length && state.cards.length) buildQueue(); else renderStudy(); }
+}));
+function refreshHeader(){
+  const due=state.cards.filter(isDue).length;
+  document.getElementById('duePill').textContent='Due: '+due;
+  document.getElementById('totalPill').textContent='Cards: '+state.cards.length;
+}
+function fillDeckSelects(){
+  const opts=[{id:'all',name:'All decks'},...state.decks];
+  ['studyDeck','browseDeck','fDeck'].forEach(id=>{
+    const el=document.getElementById(id); if(!el) return;
+    const prev=el.value||state.settings.selectedDeck;
+    el.innerHTML=opts.map(d=>`<option value="${d.id}">${d.name}</option>`).join('');
+    if(id==='fDeck') el.innerHTML=state.decks.map(d=>`<option value="${d.id}">${d.name}</option>`).join('');
+    el.value = id==='fDeck' ? (state.decks[0]?.id||'') : (opts.some(d=>d.id===prev) ? prev : 'all');
+  });
+}
+function logReview(good){
+  const d=todayStr();
+  let e=state.log.find(x=>x.date===d); if(!e){ e={date:d,reviews:0,correct:0}; state.log.push(e); }
+  e.reviews++; if(good) e.correct++;
+}
+
+// ---------- Scheduling (SM-2 style) ----------
+function nextInterval(c,grade){
+  const prev=c.state.interval||0;
+  if(grade==='again') return 1;
+  if(grade==='hard') return Math.max(1, Math.round(prev*1.2));
+  if(grade==='good') return c.state.reps===0 ? 1 : Math.max(1, Math.round(prev*c.state.ease));
+  if(grade==='easy') return c.state.reps===0 ? 4 : Math.max(1, Math.round(prev*c.state.ease*1.3));
+  return 1;
+}
+function gradeCard(c,grade){
+  const s=c.state; const iv=nextInterval(c,grade);
+  if(grade==='again'){ s.reps=0; s.lapses++; s.ease=Math.max(1.3,s.ease-0.2); }
+  else if(grade==='hard'){ s.reps++; s.ease=Math.max(1.3,s.ease-0.15); }
+  else if(grade==='good'){ s.reps++; }
+  else if(grade==='easy'){ s.reps++; s.ease=Math.min(3.0,s.ease+0.1); }
+  s.interval=iv; s.lastReview=Date.now(); s.due=Date.now()+iv*24*60*60*1000;
+  logReview(grade==='again'?false:true);
+  state.session.done++; if(grade!=='again') state.session.correct++;
+  save();
+}
+
+// ---------- Study ----------
+let queue=[], qIndex=0, flipped=false, currentCard=null;
+function buildQueue(){
+  const now=Date.now();
+  let pool=state.cards.slice();
+  if(state.settings.selectedDeck!=='all') pool=pool.filter(c=>c.deckId===state.settings.selectedDeck);
+  // Reviewed cards that are due come first; brand-new cards (reps === 0) are capped by new-per-day.
+  const due=pool.filter(c=>c.state.reps>0 && c.state.due<=now).sort((a,b)=>a.state.due-b.state.due);
+  const news=pool.filter(c=>c.state.reps===0).sort((a,b)=>a.createdAt-b.createdAt).slice(0,state.settings.newPerDay);
+  queue=[...due,...news]; qIndex=0; flipped=false; state.session={done:0,total:queue.length,correct:0};
+  currentCard=queue[0]||null;
+  const qi=document.getElementById('queueInfo');
+  if(qi) qi.textContent=`Queue: ${due.length} due · ${news.length} new (limit ${state.settings.newPerDay}/day) · ${pool.filter(c=>c.state.reps===0).length} new total in this deck`;
+  renderStudy();
+}
+function displayScript(c){
+  const s=state.settings.script;
+  if(s==='simplified') return {main:c.simplified, alt:c.traditional!==c.simplified?c.traditional:''};
+  if(s==='traditional') return {main:c.traditional, alt:c.simplified!==c.traditional?c.simplified:''};
+  return {main:c.simplified, alt:c.traditional!==c.simplified?c.traditional:''};
+}
+function renderStudy(){
+  const area=document.getElementById('studyArea');
+  const fill=document.getElementById('progressFill');
+  if(!queue.length || qIndex>=queue.length){
+    area.innerHTML=`<div class="flash"><div class="big">Session complete 🎉</div><p class="muted">${state.session.total?`Reviewed ${state.session.done} of ${state.session.total} · ${state.session.correct} not Again`:'No cards due in this deck.'}</p><button class="flipbtn" onclick="buildQueue()">Study again / rebuild</button></div>`;
+    fill.style.width='100%'; return;
+  }
+  currentCard=queue[qIndex]; const c=currentCard; const d=displayScript(c);
+  fill.style.width=Math.round((qIndex/queue.length)*100)+'%';
+  const back = flipped ? `
+    <div class="pinyin">${c.pinyin||'—'}</div>
+    <div class="meaning">${c.meaning}</div>
+    ${c.exampleZh?`<div class="example"><div class="zh">${c.exampleZh}</div><div class="en">${c.exampleEn||''}</div></div>`:''}
+    ${c.notes?`<p class="muted">${c.notes}</p>`:''}
+    <div class="flex" style="justify-content:center;margin-top:12px">
+      <button class="secondary" data-speak="${c.id}">🔊 Pronounce</button>
+      <button class="secondary" onclick="editCard('${c.id}')">Edit</button>
+    </div>` : `
+    <div class="script">${d.main}</div>
+    ${d.alt?`<div class="alt">${state.settings.script==='traditional'?'Simplified: ':'Traditional: '}${d.alt}</div>`:''}
+    ${state.settings.showPinyinFront && c.pinyin?`<div class="pinyin">${c.pinyin}</div>`:''}
+    ${state.settings.showMeaningFront?`<div class="meaning">${c.meaning}</div>`:''}`;
+  area.innerHTML=`
+    <div class="flash" id="flashCard">
+      <div class="meta">${deckName(c.deckId)} · Card ${qIndex+1} of ${queue.length} · ${flipped?'Back':'Front'} · ${statusOf(c)}${c.hsk?' · HSK '+c.hsk:''}${c.tags.length?' · '+c.tags.join(', '):''}</div>
+      ${back}
+      ${!flipped?`<button class="flipbtn" onclick="flipCard()">Flip card</button>`:''}
+      ${flipped?`<div class="grades">
+        <button class="grade a" onclick="rate('again')">Again<small>${nextInterval(c,'again')}d</small></button>
+        <button class="grade h" onclick="rate('hard')">Hard<small>${nextInterval(c,'hard')}d</small></button>
+        <button class="grade g" onclick="rate('good')">Good<small>${nextInterval(c,'good')}d</small></button>
+        <button class="grade e" onclick="rate('easy')">Easy<small>${nextInterval(c,'easy')}d</small></button>
+      </div>`:''}
+    </div>`;
+  document.getElementById('flashCard').addEventListener('click',e=>{ if(!flipped && e.target.tagName!=='BUTTON') flipCard(); });
+}
+function flipCard(){ flipped=!flipped; renderStudy(); }
+function rate(g){ if(!currentCard) return; gradeCard(currentCard,g); qIndex++; flipped=false; renderStudy(); }
+function speak(text){ try{ const u=new SpeechSynthesisUtterance(text); u.lang='zh-CN'; u.rate=0.9; speechSynthesis.speak(u);}catch(e){} }
+function editCard(id){
+  const c=state.cards.find(x=>x.id===id); if(!c) return;
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.view==='add'));
+  document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('active',s.id==='view-add'));
+  fillDeckSelects();
+  document.getElementById('editingId').value=id;
+  document.getElementById('fDeck').value=c.deckId;
+  document.getElementById('fSimp').value=c.simplified; document.getElementById('fTrad').value=c.traditional;
+  document.getElementById('fPinyin').value=c.pinyin||''; document.getElementById('fMeaning').value=c.meaning;
+  document.getElementById('fHsk').value=c.hsk||''; document.getElementById('fTags').value=c.tags.join(', ');
+  document.getElementById('fExZh').value=c.exampleZh||''; document.getElementById('fExEn').value=c.exampleEn||''; document.getElementById('fNotes').value=c.notes||'';
+  document.getElementById('formTitle').textContent='Edit card'; document.getElementById('saveBtn').textContent='Save changes';
+  document.getElementById('formMsg').textContent='Editing an existing card — progress and schedule are preserved.';
+  window.scrollTo(0,0);
+}
+document.getElementById('studyDeck').addEventListener('change',e=>{ state.settings.selectedDeck=e.target.value; save(); buildQueue(); });
+document.getElementById('rebuildQueue').addEventListener('click',buildQueue);
+// Front-display settings take effect immediately: unflip to the front and re-render,
+// so a change is visible on the CURRENT card, not only on the next one.
+function applyFrontSettings(){ flipped=false; renderStudy(); }
+document.getElementById('showPinyinFront').addEventListener('change',e=>{ state.settings.showPinyinFront=e.target.checked; save(); applyFrontSettings(); });
+document.getElementById('showMeaningFront').addEventListener('change',e=>{ state.settings.showMeaningFront=e.target.checked; save(); applyFrontSettings(); });
+document.getElementById('scriptPref').addEventListener('change',e=>{ state.settings.script=e.target.value; save(); applyFrontSettings(); });
+document.getElementById('newPerDay').addEventListener('change',e=>{ state.settings.newPerDay=Math.min(100,Math.max(1,parseInt(e.target.value)||20)); e.target.value=state.settings.newPerDay; save(); buildQueue(); });
+// Pronunciation via delegation (card id only — no user text embedded in handlers).
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('[data-speak]'); if(!btn) return;
+  const card=state.cards.find(x=>x.id===btn.dataset.speak); if(card) speak(card.simplified);
+});
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('view-study').classList.contains('active')) return;
+  if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+  if(e.code==='Space'||e.key==='Enter'){ e.preventDefault(); if(!flipped) flipCard(); }
+  if(flipped && ['1','2','3','4'].includes(e.key)) rate(['again','hard','good','easy'][parseInt(e.key)-1]);
+});
+
+// ---------- Browse ----------
+function renderBrowse(){
+  const q=document.getElementById('search').value.trim().toLowerCase();
+  const deck=document.getElementById('browseDeck').value; const st=document.getElementById('browseStatus').value;
+  let rows=state.cards.slice().sort((a,b)=>a.state.due-b.state.due);
+  if(deck && deck!=='all') rows=rows.filter(c=>c.deckId===deck);
+  if(st) rows=rows.filter(c=> st==='due' ? isDue(c) : statusOf(c)===st);
+  if(q) rows=rows.filter(c=>[c.simplified,c.traditional,c.pinyin,c.meaning,c.tags.join(' '),deckName(c.deckId)].join(' ').toLowerCase().includes(q));
+  document.getElementById('browseCount').textContent=rows.length+' card(s)';
+  document.querySelector('#browseTable tbody').innerHTML=rows.map(c=>`<tr>
+    <td><b>${c.simplified}</b></td><td>${c.traditional}</td><td>${c.pinyin||'—'}</td><td>${c.meaning}</td>
+    <td>${deckName(c.deckId)}</td><td><span class="badge">${statusOf(c)}</span></td><td>${fmtDue(c.state.due)}</td>
+    <td><div class="flex"><button class="secondary" onclick="editCard('${c.id}')">Edit</button><button class="danger" onclick="deleteCard('${c.id}')">Delete</button><button class="secondary" data-speak="${c.id}">🔊</button></div></td></tr>`).join('') || '<tr><td colspan="8" class="empty">No cards match.</td></tr>';
+}
+function deleteCard(id){ if(!confirm('Delete this card? This cannot be undone.')) return; state.cards=state.cards.filter(c=>c.id!==id); save(); renderBrowse(); if(queue) buildQueue(); }
+['search','browseDeck','browseStatus'].forEach(id=>{ const el=document.getElementById(id); el.addEventListener('input',renderBrowse); el.addEventListener('change',renderBrowse); });
+
+// ---------- Add / Edit ----------
+function clearForm(){ document.getElementById('cardForm').reset(); document.getElementById('editingId').value=''; document.getElementById('formTitle').textContent='Add a new card'; document.getElementById('saveBtn').textContent='Save card'; document.getElementById('formMsg').textContent='Tip: add one card, then flip to Study to review it. Bulk entry is easier via Import / Export (CSV or JSON).'; }
+document.getElementById('clearForm').addEventListener('click',clearForm);
+document.getElementById('cardForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const simp=document.getElementById('fSimp').value.trim(); const meaning=document.getElementById('fMeaning').value.trim();
+  if(!simp||!meaning){ document.getElementById('formMsg').textContent='⚠ Simplified characters and meaning are required.'; return; }
+  const data={deckId:document.getElementById('fDeck').value||state.decks[0].id, simplified:simp,
+    traditional:document.getElementById('fTrad').value.trim()||simp, pinyin:document.getElementById('fPinyin').value.trim(),
+    meaning, hsk:parseInt(document.getElementById('fHsk').value)||null,
+    tags:document.getElementById('fTags').value.split(',').map(s=>s.trim()).filter(Boolean),
+    exampleZh:document.getElementById('fExZh').value.trim(), exampleEn:document.getElementById('fExEn').value.trim(),
+    notes:document.getElementById('fNotes').value.trim()};
+  const id=document.getElementById('editingId').value;
+  if(id){ const c=state.cards.find(x=>x.id===id); if(c) Object.assign(c,data); }
+  else state.cards.push({id:uid(), createdAt:Date.now(), ...data, state:{reps:0,ease:2.5,interval:0,due:Date.now(),lastReview:null,lapses:0}});
+  save(); clearForm(); buildQueue(); document.getElementById('formMsg').textContent='✓ Saved — the card is now in your queue.'; renderBrowse();
+});
+
+// ---------- Decks ----------
+function renderDecks(){
+  document.getElementById('deckList').innerHTML=state.decks.map(d=>{
+    const cards=state.cards.filter(c=>c.deckId===d.id);
+    const due=cards.filter(isDue).length;
+    return `<div class="cardbox deckrow" style="margin-bottom:12px"><div><h2>${d.name}</h2><p class="muted small">${d.desc||''} · ${cards.length} cards · ${due} due</p></div>
+      <div class="flex"><button class="secondary" onclick="studyDeck('${d.id}')">Study</button><button class="secondary" onclick="renameDeck('${d.id}')">Rename</button><button class="danger" onclick="deleteDeck('${d.id}')">Delete</button></div></div>`;
+  }).join('') || '<div class="empty">No decks yet.</div>';
+}
+function studyDeck(id){ state.settings.selectedDeck=id; save(); document.getElementById('studyDeck').value=id; document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.view==='study')); document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('active',s.id==='view-study')); buildQueue(); }
+function renameDeck(id){ const d=state.decks.find(x=>x.id===id); const n=prompt('Deck name', d.name); if(n&&n.trim()){ d.name=n.trim(); save(); fillDeckSelects(); renderDecks(); renderBrowse(); } }
+function deleteDeck(id){ if(!confirm('Delete this deck and all its cards?')) return; state.cards=state.cards.filter(c=>c.deckId!==id); state.decks=state.decks.filter(d=>d.id!==id); if(state.settings.selectedDeck===id) state.settings.selectedDeck='all'; save(); fillDeckSelects(); renderDecks(); buildQueue(); }
+document.getElementById('deckForm').addEventListener('submit',e=>{
+  e.preventDefault(); const name=document.getElementById('newDeckName').value.trim(); if(!name) return;
+  state.decks.push({id:uid(), name, desc:document.getElementById('newDeckDesc').value.trim()}); save(); fillDeckSelects(); renderDecks(); e.target.reset();
+});
+
+// ---------- Stats ----------
+function renderStats(){
+  const total=state.cards.length, due=state.cards.filter(isDue).length, nw=state.cards.filter(c=>c.state.reps===0).length;
+  const mastered=state.cards.filter(c=>c.state.interval>=21).length;
+  const reviews=state.log.reduce((a,x)=>a+x.reviews,0), correct=state.log.reduce((a,x)=>a+x.correct,0);
+  const retention=reviews?Math.round(correct/reviews*100):'—';
+  const days=[...new Set(state.log.filter(x=>x.reviews>0).map(x=>x.date))].sort().reverse();
+  let streak=0; for(let i=0;i<days.length;i++){ const d=new Date(); d.setDate(d.getDate()-i); if(days.includes(d.toISOString().slice(0,10))) streak++; else break; }
+  document.getElementById('statCards').innerHTML=[
+    ['Total cards',total],['Due now',due],['New',nw],['Mastered (≥21d)',mastered],
+    ['Reviews',reviews],['Retention',retention=== '—'?'—':retention+'%'],['Day streak',streak]
+  ].map(([k,v])=>`<div class="cardbox"><h2>${k}</h2><div class="big">${v}</div></div>`).join('');
+  const last14=[]; for(let i=13;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); last14.push({date:d.toISOString().slice(0,10),label:d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}); }
+  const max=Math.max(1,...last14.map(d=>(state.log.find(x=>x.date===d.date)||{reviews:0}).reviews));
+  document.getElementById('chart').innerHTML=last14.map(d=>`<div class="bar" title="${d.date}: ${(state.log.find(x=>x.date===d.date)||{reviews:0}).reviews} reviews" style="height:${Math.max(4,((state.log.find(x=>x.date===d.date)||{reviews:0}).reviews/max)*100)}px"></div>`).join('');
+  document.getElementById('chartLabels').textContent=last14.map(d=>d.label).join(' · ');
+  document.getElementById('deckStats').innerHTML=state.decks.map(d=>{
+    const cs=state.cards.filter(c=>c.deckId===d.id);
+    return `<div class="flex" style="justify-content:space-between;border-bottom:1px solid var(--border);padding:8px 0"><b>${d.name}</b><span class="muted small">${cs.length} cards · ${cs.filter(isDue).length} due · ${cs.filter(c=>c.state.interval>=21).length} mastered</span></div>`;
+  }).join('');
+}
+
+// ---------- Import / Export ----------
+function download(name,content,type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),500); }
+function toCSV(){ const esc=v=>`"${String(v||'').replaceAll('"','""')}"`;
+  return ['simplified,traditional,pinyin,meaning,deck,hsk,tags,example_zh,example_en,notes']
+    .concat(state.cards.map(c=>[c.simplified,c.traditional,c.pinyin,c.meaning,deckName(c.deckId),c.hsk||'',c.tags.join(' '),c.exampleZh,c.exampleEn,c.notes].map(esc).join(','))).join('\n'); }
+document.getElementById('exportJson').addEventListener('click',()=>download('chinese-flashcards.json',JSON.stringify({decks:state.decks,cards:state.cards},null,2),'application/json'));
+document.getElementById('exportCsv').addEventListener('click',()=>download('chinese-flashcards.csv',toCSV(),'text/csv'));
+document.getElementById('sampleCsv').addEventListener('click',()=>download('sample.csv','simplified,traditional,pinyin,meaning,deck,hsk,tags,example_zh,example_en,notes\n你好,你好,nǐ hǎo,hello,HSK 1,1,greeting,你好吗？,How are you?,\n谢谢,謝謝,xièxie,thank you,Common phrases,1,greeting,谢谢你！,Thank you!,','text/csv'));
+function importCards(list,msgEl){
+  let added=0, skipped=0;
+  list.forEach(raw=>{
+    if(!raw.simplified||!raw.meaning){ skipped++; return; }
+    let deckId=state.decks.find(d=>d.name.toLowerCase()===(raw.deck||'').toLowerCase())?.id || state.decks[0]?.id;
+    if(!deckId){ skipped++; return; }
+    const dup=state.cards.some(c=>c.simplified===raw.simplified && c.deckId===deckId && c.meaning===raw.meaning);
+    if(dup){ skipped++; return; }
+    state.cards.push({id:raw.id||uid(), deckId, simplified:raw.simplified, traditional:raw.traditional||raw.simplified,
+      pinyin:raw.pinyin||'', meaning:raw.meaning, hsk:parseInt(raw.hsk)||null,
+      tags:Array.isArray(raw.tags)?raw.tags:(typeof raw.tags==='string'?raw.tags.split(/[,\s]+/).filter(Boolean):[]),
+      exampleZh:raw.example_zh||raw.exampleZh||'', exampleEn:raw.example_en||raw.exampleEn||'', notes:raw.notes||'',
+      createdAt:Date.now(), state:raw.state||{reps:0,ease:2.5,interval:0,due:Date.now(),lastReview:null,lapses:0}});
+    added++;
+  });
+  save(); fillDeckSelects(); buildQueue(); renderBrowse();
+  msgEl.textContent=`Imported ${added} card(s), skipped ${skipped}.`;
+}
+document.getElementById('importJson').addEventListener('click',()=>{
+  try{ const data=JSON.parse(document.getElementById('jsonInput').value); const list=Array.isArray(data)?data:(data.cards||[]);
+    if(data.decks && !Array.isArray(data)) data.decks.forEach(d=>{ if(!state.decks.some(x=>x.id===d.id)) state.decks.push(d); });
+    importCards(list,document.getElementById('jsonMsg')); }catch(e){ document.getElementById('jsonMsg').textContent='Invalid JSON: '+e.message; }
+});
+function parseCSV(text){
+  const rows=[]; let row=[], cur='', inQ=false;
+  for(let i=0;i<text.length;i++){ const ch=text[i];
+    if(ch==='"'){ if(inQ&&text[i+1]==='"'){cur+='"';i++;} else inQ=!inQ; }
+    else if(ch===','&&!inQ){ row.push(cur);cur=''; }
+    else if((ch==='\n'||ch==='\r')&&!inQ){ if(ch==='\r'&&text[i+1]==='\n')i++; row.push(cur); rows.push(row); row=[];cur=''; }
+    else cur+=ch; }
+  if(cur||row.length){ row.push(cur); rows.push(row); }
+  if(!rows.length || !rows[0].length) return [];
+  const head=rows[0].map(h=>h.trim().toLowerCase());
+  return rows.slice(1).filter(r=>r.some(v=>v.trim())).map(r=>Object.fromEntries(head.map((h,i)=>[h,r[i]||''])));
+}
+document.getElementById('importCsv').addEventListener('click',()=>{
+  const txt=document.getElementById('csvInput').value; if(!txt.trim()){ document.getElementById('csvMsg').textContent='Paste CSV first.'; return; }
+  importCards(parseCSV(txt),document.getElementById('csvMsg'));
+});
+[['jsonFile','jsonInput'],['csvFile','csvInput']].forEach(([fileId,inputId])=>{
+  document.getElementById(fileId).addEventListener('change',e=>{
+    const f=e.target.files[0]; if(!f) return; const r=new FileReader();
+    r.onload=()=>document.getElementById(inputId).value=r.result; r.readAsText(f);
+  });
+});
+document.getElementById('themeBtn').addEventListener('click',()=>{ state.settings.theme=state.settings.theme==='dark'?'light':'dark'; save(); document.body.classList.toggle('dark',state.settings.theme==='dark'); });
+
+// init
+fillDeckSelects();
+document.getElementById('studyDeck').value=state.settings.selectedDeck||'all';
+document.getElementById('showPinyinFront').checked=state.settings.showPinyinFront;
+document.getElementById('showMeaningFront').checked=state.settings.showMeaningFront;
+document.getElementById('scriptPref').value=state.settings.script;
+document.getElementById('newPerDay').value=state.settings.newPerDay;
+document.body.classList.toggle('dark',state.settings.theme==='dark');
+refreshHeader(); buildQueue();
+</script>
+</body>
+</html>
