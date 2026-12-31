@@ -119,6 +119,7 @@ kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border
 .chip{padding:8px 12px;border:1px solid var(--border);background:var(--soft);color:var(--ink);border-radius:999px;font:inherit;font-weight:600;cursor:pointer}
 .chip.active{background:var(--accent);color:#fff;border-color:var(--accent)}
 .chip .chip-count{font-weight:400;font-size:12px;opacity:.85}
+.study-panel.collapsed .study-body{display:none}
 .presets{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px;border-top:1px solid var(--border);padding-top:14px}
 .presets span{font-size:13px;font-weight:600;margin-right:2px}
 .presets button{padding:8px 12px;border:1px solid var(--border);background:var(--soft);color:var(--ink);border-radius:999px;font:inherit;font-weight:600;cursor:pointer}
@@ -153,52 +154,87 @@ kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border
 <main>
 <!-- STUDY -->
 <section id="view-study" class="active">
-  <div class="cardbox study-panel">
-    <div class="study-panel-head"><h2>Session setup</h2><span class="muted small" id="sessionSummary"></span></div>
-    <div class="study-grid">
-      <div class="study-section">
-        <h3>Decks</h3>
-        <div id="deckChips" class="deck-chips"></div>
-        <p class="muted small" id="deckSummary"></p>
+  <div class="cardbox study-panel" id="studyPanel">
+    <div class="study-panel-head"><h2>Session setup</h2><span class="muted small" id="sessionSummary"></span><button class="secondary" id="setupToggle" aria-expanded="true" aria-controls="setupBody">Hide setup</button></div>
+    <div class="study-body" id="setupBody">
+      <div class="study-grid">
+        <div class="study-section">
+          <h3>Mode</h3>
+          <div class="field-row"><span class="field-label">Sides</span>
+            <div class="seg" data-side="mode" role="group" aria-label="Study mode">
+              <button data-value="two">2-sided</button><button data-value="three">3-sided</button>
+            </div></div>
+          <p class="muted small">2-sided flips once (Front → Back). 3-sided reveals Side 1, then Side 2, then Side 3 — one of Chinese, Pinyin and English per side — before grading.</p>
+        </div>
+        <div class="study-section">
+          <h3>Decks</h3>
+          <div id="deckChips" class="deck-chips"></div>
+          <p class="muted small" id="deckSummary"></p>
+        </div>
+        <div class="study-section" id="section-front">
+          <h3>Front side</h3>
+          <div class="field-row"><span class="field-label">Main</span>
+            <div class="seg" data-side="front" data-role="main" role="group" aria-label="Front main field">
+              <button data-value="chinese">Chinese</button><button data-value="pinyin">Pinyin</button><button data-value="english">English</button>
+            </div></div>
+          <div class="field-row"><span class="field-label">Also show</span>
+            <div class="seg" data-side="front" data-role="extra" role="group" aria-label="Front also show">
+              <button data-value="none">None</button><button data-value="chinese">Chinese</button><button data-value="pinyin">Pinyin</button><button data-value="english">English</button>
+            </div></div>
+        </div>
+        <div class="study-section" id="section-back">
+          <h3>Back side</h3>
+          <div class="field-row"><span class="field-label">Main</span>
+            <div class="seg" data-side="back" data-role="main" role="group" aria-label="Back main field">
+              <button data-value="chinese">Chinese</button><button data-value="pinyin">Pinyin</button><button data-value="english">English</button>
+            </div></div>
+          <div class="field-row"><span class="field-label">Also show</span>
+            <div class="seg" data-side="back" data-role="extra" role="group" aria-label="Back also show">
+              <button data-value="none">None</button><button data-value="chinese">Chinese</button><button data-value="pinyin">Pinyin</button><button data-value="english">English</button>
+            </div></div>
+        </div>
+        <div class="study-section" id="section-side1" hidden>
+          <h3>Side 1</h3>
+          <div class="field-row"><span class="field-label">Shows</span>
+            <div class="seg" data-side="side1" data-role="main" role="group" aria-label="Side 1 field">
+              <button data-value="chinese">Chinese</button><button data-value="pinyin">Pinyin</button><button data-value="english">English</button>
+            </div></div>
+        </div>
+        <div class="study-section" id="section-side2" hidden>
+          <h3>Side 2</h3>
+          <div class="field-row"><span class="field-label">Shows</span>
+            <div class="seg" data-side="side2" data-role="main" role="group" aria-label="Side 2 field">
+              <button data-value="chinese">Chinese</button><button data-value="pinyin">Pinyin</button><button data-value="english">English</button>
+            </div></div>
+        </div>
+        <div class="study-section" id="section-side3" hidden>
+          <h3>Side 3</h3>
+          <div class="field-row"><span class="field-label">Shows</span>
+            <div class="seg" data-side="side3" data-role="main" role="group" aria-label="Side 3 field">
+              <button data-value="chinese">Chinese</button><button data-value="pinyin">Pinyin</button><button data-value="english">English</button>
+            </div></div>
+          <p class="muted small">Each side gets a different field, so the three sides use Chinese, Pinyin and English exactly once. Grading appears only on Side 3.</p>
+        </div>
+        <div class="study-section">
+          <h3>Script &amp; limits</h3>
+          <div class="field-row"><span class="field-label">Script</span>
+            <div class="seg" data-side="script" role="group" aria-label="Chinese script">
+              <button data-value="both">Both</button><button data-value="simplified">Simplified</button><button data-value="traditional">Traditional</button>
+            </div></div>
+          <div class="field-row"><span class="field-label">New / day</span>
+            <input id="newPerDay" type="number" min="1" max="100" aria-label="New cards per day"></div>
+          <button class="secondary" id="rebuildQueue">Rebuild queue</button>
+        </div>
       </div>
-      <div class="study-section">
-        <h3>Front side</h3>
-        <div class="field-row"><span class="field-label">Main</span>
-          <div class="seg" data-side="front" data-role="main" role="group" aria-label="Front main field">
-            <button data-value="chinese">Chinese</button><button data-value="pinyin">Pinyin</button><button data-value="english">English</button>
-          </div></div>
-        <div class="field-row"><span class="field-label">Also show</span>
-          <div class="seg" data-side="front" data-role="extra" role="group" aria-label="Front also show">
-            <button data-value="none">None</button><button data-value="chinese">Chinese</button><button data-value="pinyin">Pinyin</button><button data-value="english">English</button>
-          </div></div>
+      <div class="presets"><span>Presets</span>
+        <button data-preset="chinese-english">Chinese → English</button>
+        <button data-preset="pinyin-chinese">Pinyin → Chinese</button>
+        <button data-preset="english-chinese">English → Chinese</button>
+        <button data-preset="chinese-pinyin-english">Chinese + Pinyin → English</button>
+        <button data-preset="three-chinese-pinyin-english">3-sided: Chinese → Pinyin → English</button>
+        <button data-preset="three-pinyin-chinese-english">3-sided: Pinyin → Chinese → English</button>
+        <button data-preset="three-english-chinese-pinyin">3-sided: English → Chinese → Pinyin</button>
       </div>
-      <div class="study-section">
-        <h3>Back side</h3>
-        <div class="field-row"><span class="field-label">Main</span>
-          <div class="seg" data-side="back" data-role="main" role="group" aria-label="Back main field">
-            <button data-value="chinese">Chinese</button><button data-value="pinyin">Pinyin</button><button data-value="english">English</button>
-          </div></div>
-        <div class="field-row"><span class="field-label">Also show</span>
-          <div class="seg" data-side="back" data-role="extra" role="group" aria-label="Back also show">
-            <button data-value="none">None</button><button data-value="chinese">Chinese</button><button data-value="pinyin">Pinyin</button><button data-value="english">English</button>
-          </div></div>
-      </div>
-      <div class="study-section">
-        <h3>Script &amp; limits</h3>
-        <div class="field-row"><span class="field-label">Script</span>
-          <div class="seg" data-side="script" role="group" aria-label="Chinese script">
-            <button data-value="both">Both</button><button data-value="simplified">Simplified</button><button data-value="traditional">Traditional</button>
-          </div></div>
-        <div class="field-row"><span class="field-label">New / day</span>
-          <input id="newPerDay" type="number" min="1" max="100" aria-label="New cards per day"></div>
-        <button class="secondary" id="rebuildQueue">Rebuild queue</button>
-      </div>
-    </div>
-    <div class="presets"><span>Presets</span>
-      <button data-preset="chinese-english">Chinese → English</button>
-      <button data-preset="pinyin-chinese">Pinyin → Chinese</button>
-      <button data-preset="english-chinese">English → Chinese</button>
-      <button data-preset="chinese-pinyin-english">Chinese + Pinyin → English</button>
     </div>
   </div>
   <div class="progress"><div id="progressFill"></div></div>
@@ -383,9 +419,11 @@ kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border
     <ul>
       <li>Use the deck chips to choose which decks to study. “All decks” studies every deck except archived ones.</li>
       <li>Choose what the front and back show: Chinese, Pinyin or English, plus one extra line.</li>
+      <li>Or switch Mode to <b>3-sided</b>: Side 1, Side 2 and Side 3 each show one field — Chinese, Pinyin and English, each exactly once, in the order you pick. Each flip reveals the next side (keeping earlier sides visible); grading appears only on Side 3. Switching back to 2-sided keeps your Front/Back settings.</li>
+      <li>Use <b>Hide setup</b> at the top of Session setup to fold the panel away once you have chosen, leaving only the summary and the card. <b>Show setup</b> brings it back; the choice is remembered.</li>
       <li>Choose Script: Both, Simplified only, or Traditional only.</li>
-      <li>Presets set the front and back in one click — for example, Chinese on the front and English plus Pinyin on the back.</li>
-      <li>Click the card, or press <kbd>Space</kbd> or <kbd>Enter</kbd>, to flip it.</li>
+      <li>Presets set the front and back in one click — for example, Chinese on the front and English plus Pinyin on the back. There are also 3-sided presets (e.g. Chinese → Pinyin → English).</li>
+      <li>Click the card, or press <kbd>Space</kbd> or <kbd>Enter</kbd>, to flip it (in 3-sided mode, to reveal the next side).</li>
       <li>Grade with Again, Hard, Good or Easy (keys <kbd>1</kbd>–<kbd>4</kbd>). Each button shows how soon the card will come back.</li>
       <li>The 🔊 button reads the Simplified form aloud, and Edit on the back edits that card.</li>
     </ul>
@@ -663,7 +701,7 @@ function seedState(){
       tags:[], exampleZh:exZh, exampleEn:exEn, notes:'', createdAt:now,
       state:{reps:0,ease:2.5,interval:0,due:now,lastReview:null,lapses:0}
     })),
-    settings:{script:'both',frontField:'chinese',frontExtra:'none',backField:'english',backExtra:'pinyin',showPinyinFront:false,showMeaningFront:false,newPerDay:20,selectedDeck:'all',selectedDecks:['all'],theme:'light',statsRange:14,statsScope:'all',statsPanels:null},
+    settings:{script:'both',frontField:'chinese',frontExtra:'none',backField:'english',backExtra:'pinyin',showPinyinFront:false,showMeaningFront:false,threeSided:false,side1:'chinese',side2:'pinyin',side3:'english',setupCollapsed:false,newPerDay:20,selectedDeck:'all',selectedDecks:['all'],theme:'light',statsRange:14,statsScope:'all',statsPanels:null},
     log:[], session:{done:0,total:0,correct:0}, sessions:[]
   };
 }
@@ -679,6 +717,14 @@ function normalizeSettings(s){
   // so the duplicate can never be carried forward (the UI now disables it).
   if(st.frontExtra===st.frontField) st.frontExtra='none';
   if(st.backExtra===st.backField) st.backExtra='none';
+  // 3-sided mode: three distinct fields, one per side, in order. Repair
+  // invalid / duplicate values by filling the missing field(s).
+  const sideFields=['chinese','pinyin','english'];
+  st.threeSided=!!st.threeSided;
+  st.setupCollapsed=!!st.setupCollapsed;
+  if(!sideFields.includes(st.side1)) st.side1='chinese';
+  if(!sideFields.includes(st.side2)||st.side2===st.side1) st.side2=sideFields.find(f=>f!==st.side1);
+  if(!sideFields.includes(st.side3)||st.side3===st.side1||st.side3===st.side2) st.side3=sideFields.find(f=>f!==st.side1&&f!==st.side2);
   // Keep an explicit empty array: it means "no decks selected", not "all".
   st.selectedDecks=Array.isArray(st.selectedDecks)?st.selectedDecks:[st.selectedDeck||'all'];
   st.selectedDeck=st.selectedDecks.includes('all')?'all':(st.selectedDecks[0]||'all');
@@ -759,7 +805,8 @@ function renderDeckChips(){
   const sum=document.getElementById('deckSummary');
   if(sum) sum.textContent = pool.length ? `${pool.map(d=>d.name).join(', ')} · ${dueN} due · ${newN} new` : 'No decks selected — pick a deck above.';
   const sess=document.getElementById('sessionSummary');
-  if(sess) sess.textContent = ids==='all' ? 'All decks' : (ids.length?`${ids.length} deck${ids.length>1?'s':''} selected`:'No decks selected');
+  if(sess) sess.textContent = (ids==='all' ? 'All decks' : (ids.length?`${ids.length} deck${ids.length>1?'s':''} selected`:'No decks selected'))
+    + (state.settings.threeSided ? ` · 3-sided: ${fieldLabel(state.settings.side1)} → ${fieldLabel(state.settings.side2)} → ${fieldLabel(state.settings.side3)}` : ' · 2-sided');
 }
 function fillDeckSelects(){
   const act=activeDecks();
@@ -802,7 +849,11 @@ function gradeCard(c,grade){
 }
 
 // ---------- Study ----------
-let queue=[], qIndex=0, flipped=false, currentCard=null;
+let queue=[], qIndex=0, stage=0, currentCard=null;
+function maxStage(){ return state.settings.threeSided ? 2 : 1; }
+function isFinalStage(){ return stage>=maxStage(); }
+function sideOrder(){ return [state.settings.side1, state.settings.side2, state.settings.side3]; }
+function advanceStage(){ if(stage<maxStage()) stage++; renderStudy(); }
 function buildQueue(){
   const now=Date.now();
   // Archived decks never enter the queue, whatever the selection says.
@@ -812,7 +863,7 @@ function buildQueue(){
   // Reviewed cards that are due come first; brand-new cards (reps === 0) are capped by new-per-day.
   const due=pool.filter(c=>c.state.reps>0 && c.state.due<=now).sort((a,b)=>a.state.due-b.state.due);
   const news=pool.filter(c=>c.state.reps===0).sort((a,b)=>a.createdAt-b.createdAt).slice(0,state.settings.newPerDay);
-  queue=[...due,...news]; qIndex=0; flipped=false; state.session={done:0,total:queue.length,correct:0};
+  queue=[...due,...news]; qIndex=0; stage=0; state.session={done:0,total:queue.length,correct:0};
   currentCard=queue[0]||null;
   const qi=document.getElementById('queueInfo');
   if(qi) qi.textContent=`Queue: ${due.length} due · ${news.length} new (limit ${state.settings.newPerDay}/day) · ${pool.filter(c=>c.state.reps===0).length} new total · ${sel==='all'?'all decks':(sel.length?sel.map(deckName).join(', '):'no decks selected')}`;
@@ -839,6 +890,11 @@ function renderExtra(c,field){
 function renderSide(c,primary,extra){
   return renderField(c,primary)+(extra&&extra!==primary?renderExtra(c,extra):'');
 }
+function renderThreeSide(c){
+  // Progressive reveal: each flip adds the next side's field, keeping the
+  // earlier fields visible, in the assigned Side 1 → 2 → 3 order.
+  return sideOrder().slice(0,stage+1).map(f=>renderField(c,f)).join('');
+}
 function renderStudy(){
   const area=document.getElementById('studyArea');
   const fill=document.getElementById('progressFill');
@@ -847,35 +903,44 @@ function renderStudy(){
     fill.style.width='100%'; return;
   }
   currentCard=queue[qIndex]; const c=currentCard;
+  if(stage>maxStage()) stage=maxStage();
+  const final=isFinalStage();
   fill.style.width=Math.round((qIndex/queue.length)*100)+'%';
-  const back = flipped ? `
-    ${renderSide(c,state.settings.backField,state.settings.backExtra)}
+  const body = state.settings.threeSided ? renderThreeSide(c)
+    : (stage===1 ? renderSide(c,state.settings.backField,state.settings.backExtra)
+                  : renderSide(c,state.settings.frontField,state.settings.frontExtra));
+  const finalExtras = final ? `
     ${c.exampleZh?`<div class="example"><div class="zh">${c.exampleZh}</div><div class="en">${c.exampleEn||''}</div></div>`:''}
     ${c.notes?`<p class="muted">${c.notes}</p>`:''}
     <div class="flex" style="justify-content:center;margin-top:12px">
       <button class="secondary" data-speak="${c.id}">🔊 Pronounce</button>
       <button class="secondary" onclick="editCard('${c.id}')">Edit</button>
-    </div>` : renderSide(c,state.settings.frontField,state.settings.frontExtra);
+    </div>` : '';
+  const stageLabel = state.settings.threeSided
+    ? `Side ${stage+1} of 3 · ${fieldLabel(sideOrder()[stage])}`
+    : (stage===1?'Back':'Front');
   area.innerHTML=`
     <div class="flash" id="flashCard">
-      <div class="meta">${deckName(c.deckId)} · Card ${qIndex+1} of ${queue.length} · ${flipped?'Back':'Front'} · ${statusOf(c)}${c.hsk?' · HSK '+c.hsk:''}${c.tags.length?' · '+c.tags.join(', '):''}</div>
-      ${back}
-      ${!flipped?`<button class="flipbtn" onclick="flipCard()">Flip card</button>`:''}
-      ${flipped?`<div class="grades">
+      <div class="meta">${deckName(c.deckId)} · Card ${qIndex+1} of ${queue.length} · ${stageLabel} · ${statusOf(c)}${c.hsk?' · HSK '+c.hsk:''}${c.tags.length?' · '+c.tags.join(', '):''}</div>
+      ${body}
+      ${finalExtras}
+      ${!final?`<button class="flipbtn" onclick="advanceStage()">${state.settings.threeSided?'Reveal next side':'Flip card'}</button>`:''}
+      ${final?`<div class="grades">
         <button class="grade a" onclick="rate('again')">Again<small>${nextInterval(c,'again')}d</small></button>
         <button class="grade h" onclick="rate('hard')">Hard<small>${nextInterval(c,'hard')}d</small></button>
         <button class="grade g" onclick="rate('good')">Good<small>${nextInterval(c,'good')}d</small></button>
         <button class="grade e" onclick="rate('easy')">Easy<small>${nextInterval(c,'easy')}d</small></button>
       </div>`:''}
     </div>`;
-  // Clicking anywhere on the card flips it — but never when the click came from a
-  // button (grade buttons contain a <small> label, so tagName alone is not enough).
-  // Without the closest('button') check, a grade click bubbled to this listener
-  // after rate() had reset flipped=false, flipping the NEXT card to the back.
-  document.getElementById('flashCard').addEventListener('click',e=>{ if(!flipped && !e.target.closest('button')) flipCard(); });
+  // Clicking anywhere on the card advances to the next side — but never when
+  // the click came from a button (grade buttons contain a <small> label, so
+  // tagName alone is not enough). Without the closest('button') check, a
+  // grade click bubbled to this listener after rate() reset stage, advancing
+  // the NEXT card.
+  document.getElementById('flashCard').addEventListener('click',e=>{ if(!final && !e.target.closest('button')) advanceStage(); });
 }
-function flipCard(){ flipped=!flipped; renderStudy(); }
-function rate(g){ if(!currentCard) return; gradeCard(currentCard,g); qIndex++; flipped=false; if(document.activeElement) document.activeElement.blur();
+function flipCard(){ advanceStage(); }
+function rate(g){ if(!currentCard) return; gradeCard(currentCard,g); qIndex++; stage=0; if(document.activeElement) document.activeElement.blur();
   // Record the completed session exactly once (when the last card is graded).
   if(queue.length && qIndex>=queue.length && state.session.total>0){
     state.sessions.push({date:dayKey(new Date()),done:state.session.done,total:state.session.total,correct:state.session.correct});
@@ -907,36 +972,64 @@ function syncSideControls(){
   const s=state.settings;
   document.querySelectorAll('.seg').forEach(seg=>{
     const side=seg.dataset.side, role=seg.dataset.role;
-    const value = side==='script' ? s.script : (role==='main' ? s[side+'Field'] : s[side+'Extra']);
+    const value = side==='mode' ? (s.threeSided?'three':'two')
+      : side==='script' ? s.script
+      : side.startsWith('side') ? s[side]
+      : (role==='main' ? s[side+'Field'] : s[side+'Extra']);
     seg.querySelectorAll('button').forEach(b=>{
       b.classList.toggle('active', b.dataset.value===value);
       b.setAttribute('aria-pressed', b.dataset.value===value ? 'true' : 'false');
       if(role==='extra') b.disabled = b.dataset.value!=='none' && b.dataset.value===s[side+'Field'];
     });
   });
+  // Show Front/Back in 2-sided mode, Side 1–3 in 3-sided mode.
+  [['section-front',!s.threeSided],['section-back',!s.threeSided],
+   ['section-side1',s.threeSided],['section-side2',s.threeSided],['section-side3',s.threeSided]]
+    .forEach(([id,show])=>{ const el=document.getElementById(id); if(el) el.hidden=!show; });
+  // Foldable setup: hide the body, keep the summary + toggle visible.
+  const panel=document.getElementById('studyPanel');
+  if(panel) panel.classList.toggle('collapsed', !!s.setupCollapsed);
+  const toggle=document.getElementById('setupToggle');
+  if(toggle){ toggle.textContent = s.setupCollapsed ? 'Show setup' : 'Hide setup'; toggle.setAttribute('aria-expanded', String(!s.setupCollapsed)); }
   const np=document.getElementById('newPerDay');
   if(np && document.activeElement!==np) np.value=s.newPerDay;
 }
 document.querySelectorAll('.seg').forEach(seg=>seg.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b||b.disabled) return;
   const side=seg.dataset.side, role=seg.dataset.role;
-  if(side==='script'){ state.settings.script=b.dataset.value; }
+  if(side==='mode'){ state.settings.threeSided = b.dataset.value==='three'; stage=0; }
+  else if(side==='script'){ state.settings.script=b.dataset.value; }
+  else if(side.startsWith('side')){
+    // Picking a field already used by another side swaps the two sides, so
+    // the three sides always stay a permutation of Chinese/Pinyin/English.
+    const other=['side1','side2','side3'].find(o=>o!==side && state.settings[o]===b.dataset.value);
+    if(other) state.settings[other]=state.settings[side];
+    state.settings[side]=b.dataset.value; stage=0;
+  }
   else if(role==='main'){
     state.settings[side+'Field']=b.dataset.value;
     if(state.settings[side+'Extra']===b.dataset.value) state.settings[side+'Extra']='none';
   }
   else state.settings[side+'Extra']=b.dataset.value;
-  save(); syncSideControls(); renderStudy();
+  save(); syncSideControls(); renderDeckChips(); renderStudy();
 }));
+document.getElementById('setupToggle')?.addEventListener('click',()=>{
+  state.settings.setupCollapsed=!state.settings.setupCollapsed;
+  save(); syncSideControls();
+});
 const PRESETS={
-  'chinese-english':{frontField:'chinese',frontExtra:'none',backField:'english',backExtra:'pinyin'},
-  'pinyin-chinese':{frontField:'pinyin',frontExtra:'none',backField:'chinese',backExtra:'english'},
-  'english-chinese':{frontField:'english',frontExtra:'none',backField:'chinese',backExtra:'pinyin'},
-  'chinese-pinyin-english':{frontField:'chinese',frontExtra:'pinyin',backField:'english',backExtra:'none'},
+  'chinese-english':{threeSided:false,frontField:'chinese',frontExtra:'none',backField:'english',backExtra:'pinyin'},
+  'pinyin-chinese':{threeSided:false,frontField:'pinyin',frontExtra:'none',backField:'chinese',backExtra:'english'},
+  'english-chinese':{threeSided:false,frontField:'english',frontExtra:'none',backField:'chinese',backExtra:'pinyin'},
+  'chinese-pinyin-english':{threeSided:false,frontField:'chinese',frontExtra:'pinyin',backField:'english',backExtra:'none'},
+  'three-chinese-pinyin-english':{threeSided:true,side1:'chinese',side2:'pinyin',side3:'english'},
+  'three-pinyin-chinese-english':{threeSided:true,side1:'pinyin',side2:'chinese',side3:'english'},
+  'three-english-chinese-pinyin':{threeSided:true,side1:'english',side2:'chinese',side3:'pinyin'},
 };
 document.querySelectorAll('[data-preset]').forEach(btn=>btn.addEventListener('click',()=>{
   Object.assign(state.settings, PRESETS[btn.dataset.preset]);
-  save(); syncSideControls(); renderStudy();
+  stage=0;
+  save(); syncSideControls(); renderDeckChips(); renderStudy();
 }));
 document.getElementById('newPerDay').addEventListener('change',e=>{ state.settings.newPerDay=Math.min(100,Math.max(1,parseInt(e.target.value)||20)); e.target.value=state.settings.newPerDay; save(); buildQueue(); });
 // Pronunciation via delegation (card id only — no user text embedded in handlers).
@@ -947,8 +1040,8 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
   if(!document.getElementById('view-study').classList.contains('active')) return;
   if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
-  if(e.code==='Space'||e.key==='Enter'){ e.preventDefault(); if(!flipped) flipCard(); }
-  if(flipped && ['1','2','3','4'].includes(e.key)) rate(['again','hard','good','easy'][parseInt(e.key)-1]);
+  if(e.code==='Space'||e.key==='Enter'){ e.preventDefault(); if(!isFinalStage()) advanceStage(); }
+  if(isFinalStage() && ['1','2','3','4'].includes(e.key)) rate(['again','hard','good','easy'][parseInt(e.key)-1]);
 });
 
 // ---------- Browse ----------

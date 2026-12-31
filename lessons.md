@@ -2,6 +2,10 @@
 
 Add one line per lesson, newest first. Do not turn this into a changelog.
 
+## 2026-12-31 — 3-sided mode: keep the permutation, swap on pick
+- Disabling already-used fields on Side 1–3 made reordering awkward (changing one side alone was impossible). Instead, picking a field used by another side swaps the two sides, so `side1/side2/side3` always stay a permutation of Chinese/Pinyin/English; `normalizeSettings` repairs duplicates the same way. Study state is now `stage` (0..maxStage) rather than a `flipped` boolean — grades only on the final stage.
+- Session setup folds via `setupCollapsed` + `.study-panel.collapsed .study-body{display:none}`; the summary and Hide/Show toggle stay visible.
+
 ## 2026-12-31 — Per-deck export/import
 - Export now takes a deck picker + combined/separate mode + column toggles; import previews the file's decks and imports only the ticked ones. Duplicate detection is simplified+deck only — requiring matching `meaning` too let changed-meaning rows through as duplicates. Progress-off JSON must strip `state` explicitly (`{...c}` still carries it); blob URLs are revoked after 500 ms, so browser tests must capture the Blob, not fetch the href.
 
