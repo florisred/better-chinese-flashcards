@@ -268,30 +268,30 @@ function load(){
   // Electron: file-backed store via the preload bridge (window.store).
   // Synchronous, so the existing load-at-startup flow is unchanged.
   if(typeof window!=='undefined' && window.store && window.store.load){
-    let raw=null; try{ raw=window.store.load(); }catch(e){}
+    let raw=null; try{ raw=window.store.load(); }catch(e){ console.error('window.store.load failed:', e); }
     if(typeof raw==='string' && raw){
-      try{ const parsed=JSON.parse(raw); if(isValidState(parsed)) return normalizeSettings(fixSeedPinyin(parsed)); loadWarning=true; }catch(e){ loadWarning=true; }
+      try{ const parsed=JSON.parse(raw); if(isValidState(parsed)) return normalizeSettings(fixSeedPinyin(parsed)); loadWarning=true; }catch(e){ console.error('Failed to parse stored state:', e); loadWarning=true; }
       // Preserve the corrupt payload before reseeding — never silently overwrite it.
-      try{ window.store.backupCorrupt(raw); }catch(e){}
+      try{ window.store.backupCorrupt(raw); }catch(e){ console.error('window.store.backupCorrupt failed:', e); }
     } else {
       // No file yet: one-time migration from the legacy localStorage key.
-      try{ const legacy=localStorage.getItem(LS_KEY); if(legacy){ const parsed=JSON.parse(legacy); if(isValidState(parsed)){ const s=normalizeSettings(fixSeedPinyin(parsed)); try{ window.store.save(JSON.stringify(s)); }catch(e){} return s; } } }catch(e){}
+      try{ const legacy=localStorage.getItem(LS_KEY); if(legacy){ const parsed=JSON.parse(legacy); if(isValidState(parsed)){ const s=normalizeSettings(fixSeedPinyin(parsed)); try{ window.store.save(JSON.stringify(s)); }catch(e){ console.error('window.store.save failed during legacy migration:', e); } return s; } } }catch(e){ console.error('Legacy localStorage migration failed:', e); }
     }
-    const s=seedState(); try{ window.store.save(JSON.stringify(s)); }catch(e){} return s;
+    const s=seedState(); try{ window.store.save(JSON.stringify(s)); }catch(e){ console.error('window.store.save failed for seed state:', e); } return s;
   }
   // Plain-browser fallback (opening index.html directly): localStorage.
-  let raw=null; try{ raw=localStorage.getItem(LS_KEY); }catch(e){}
-  if(raw){ try{ const parsed=JSON.parse(raw); if(isValidState(parsed)) return normalizeSettings(fixSeedPinyin(parsed)); loadWarning=true; }catch(e){ loadWarning=true; }
-    try{ localStorage.setItem(LS_KEY+'-backup',raw); }catch(e){} }
-  const s=seedState(); try{ localStorage.setItem(LS_KEY,JSON.stringify(s)); }catch(e){} return s; }
+  let raw=null; try{ raw=localStorage.getItem(LS_KEY); }catch(e){ console.error('localStorage.getItem failed:', e); }
+  if(raw){ try{ const parsed=JSON.parse(raw); if(isValidState(parsed)) return normalizeSettings(fixSeedPinyin(parsed)); loadWarning=true; }catch(e){ console.error('Failed to parse stored localStorage state:', e); loadWarning=true; }
+    try{ localStorage.setItem(LS_KEY+'-backup',raw); }catch(e){ console.error('localStorage backup of corrupt state failed:', e); } }
+  const s=seedState(); try{ localStorage.setItem(LS_KEY,JSON.stringify(s)); }catch(e){ console.error('localStorage.setItem failed for seed state:', e); } return s; }
 let state=load();
 function save(){
   let ok=true;
   if(typeof window!=='undefined' && window.store && window.store.save){
-    try{ ok=window.store.save(JSON.stringify(state))!==false; }catch(e){ ok=false; }
-    if(!ok){ try{ localStorage.setItem(LS_KEY+'-secondary',JSON.stringify(state)); }catch(e2){} }
+    try{ ok=window.store.save(JSON.stringify(state))!==false; }catch(e){ console.error('window.store.save failed:', e); ok=false; }
+    if(!ok){ try{ localStorage.setItem(LS_KEY+'-secondary',JSON.stringify(state)); }catch(e2){ console.error('localStorage secondary save failed:', e2); } }
   } else {
-    try{ localStorage.setItem(LS_KEY,JSON.stringify(state)); }catch(e){ ok=false; try{ localStorage.setItem(LS_KEY+'-secondary',JSON.stringify(state)); }catch(e2){} }
+    try{ localStorage.setItem(LS_KEY,JSON.stringify(state)); }catch(e){ console.error('localStorage.setItem failed:', e); ok=false; try{ localStorage.setItem(LS_KEY+'-secondary',JSON.stringify(state)); }catch(e2){ console.error('localStorage secondary save failed:', e2); } }
   }
   const w=document.getElementById('saveWarn'); if(w) w.hidden=ok;
   if(loadWarning){ const lw=document.getElementById('loadWarn'); if(lw) lw.hidden=false; }

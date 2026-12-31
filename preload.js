@@ -7,12 +7,12 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('store', {
   load() {
-    try { return ipcRenderer.sendSync('store:load'); } catch (e) { return null; }
+    try { return ipcRenderer.sendSync('store:load'); } catch (e) { console.error('store.load failed:', e); return null; }
   },
   save(payload) {
-    try { return ipcRenderer.sendSync('store:save', payload) === true; } catch (e) { return false; }
+    try { return ipcRenderer.sendSync('store:save', payload) === true; } catch (e) { console.error('store.save failed:', e); return false; }
   },
   backupCorrupt(raw) {
-    try { ipcRenderer.sendSync('store:backupCorrupt', raw); } catch (e) {}
+    try { ipcRenderer.sendSync('store:backupCorrupt', raw); } catch (e) { console.error('store.backupCorrupt failed:', e); }
   },
 });

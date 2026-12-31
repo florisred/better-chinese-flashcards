@@ -109,7 +109,7 @@ function rate(g){ if(!currentCard) return; gradeCard(currentCard,g); qIndex++; s
     if(state.sessions.length>100) state.sessions=state.sessions.slice(-100);
   }
   renderStudy(); }
-function speak(text){ try{ const u=new SpeechSynthesisUtterance(text); u.lang='zh-CN'; u.rate=0.9; speechSynthesis.speak(u);}catch(e){} }
+function speak(text){ try{ const u=new SpeechSynthesisUtterance(text); u.lang='zh-CN'; u.rate=0.9; speechSynthesis.speak(u);}catch(e){ console.error('speak failed:', e); } }
 function editCard(id){
   const c=state.cards.find(x=>x.id===id); if(!c) return;
   showView('add');

@@ -17,22 +17,26 @@ ipcMain.on('store:load', (event) => {
   try {
     const file = dataFile();
     if (fs.existsSync(file)) event.returnValue = fs.readFileSync(file, 'utf8');
-  } catch (e) { /* missing/unreadable -> renderer seeds */ }
+  } catch (e) {
+    // Expected, not logged: on first run there is no data file yet, and
+    // an unreadable file likewise falls back to the renderer seeding.
+    // Logging this would report every first launch as an error.
+  }
 });
 
 ipcMain.on('store:save', (event, payload) => {
   event.returnValue = false;
   if (typeof payload !== 'string') return;
-  try { JSON.parse(payload); } catch (e) { return; } // never write invalid JSON
+  try { JSON.parse(payload); } catch (e) { console.error('store:save rejected invalid JSON payload:', e); return; } // never write invalid JSON
   try {
     const file = dataFile();
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    if (fs.existsSync(file)) { try { fs.copyFileSync(file, file + '.bak'); } catch (e) {} }
+    if (fs.existsSync(file)) { try { fs.copyFileSync(file, file + '.bak'); } catch (e) { console.error('store:save failed to copy previous file to .bak:', e); } }
     const tmp = file + '.tmp';
     fs.writeFileSync(tmp, payload, 'utf8');
     fs.renameSync(tmp, file);
     event.returnValue = true;
-  } catch (e) { /* renderer falls back to its secondary store */ }
+  } catch (e) { console.error('store:save failed:', e); /* renderer falls back to its secondary store */ }
 });
 
 ipcMain.on('store:backupCorrupt', (event, raw) => {
@@ -41,7 +45,7 @@ ipcMain.on('store:backupCorrupt', (event, raw) => {
   try {
     fs.writeFileSync(dataFile() + '.corrupt-' + Date.now() + '.json', raw, 'utf8');
     event.returnValue = true;
-  } catch (e) { /* returnValue stays false */ }
+  } catch (e) { console.error('store:backupCorrupt failed:', e); /* returnValue stays false */ }
 });
 
 function createWindow() {
