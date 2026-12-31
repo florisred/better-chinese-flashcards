@@ -36,8 +36,12 @@ ipcMain.on('store:save', (event, payload) => {
 });
 
 ipcMain.on('store:backupCorrupt', (event, raw) => {
+  event.returnValue = false;
   if (typeof raw !== 'string') return;
-  try { fs.writeFileSync(dataFile() + '.corrupt-' + Date.now() + '.json', raw, 'utf8'); } catch (e) {}
+  try {
+    fs.writeFileSync(dataFile() + '.corrupt-' + Date.now() + '.json', raw, 'utf8');
+    event.returnValue = true;
+  } catch (e) { /* returnValue stays false */ }
 });
 
 function createWindow() {
