@@ -43,7 +43,7 @@ Add one line per lesson, newest first. Do not turn this into a changelog.
 
 ## 2026-12-30 — Electron install / build gotchas
 - `npm install` blocked the Electron postinstall; run `node node_modules/electron/install.js` (or `npm install-scripts approve electron`). The cached `electron-v32.3.3-linux-x64.zip` had to be unzipped manually into `node_modules/electron/dist` + `path.txt`.
-- `electron-builder` needs an `author` object, `homepage`, and Linux `maintainer`/`description` in `package.json` — otherwise the build fails before packaging.
+- `electron-builder` needs an `author` object and Linux `maintainer`/`description` in `package.json` (no `homepage`/email needed — verified by a Linux build after removing both).
 - Only Linux was built locally; macOS/Windows depend on the GitHub Actions matrix. Say plainly which artifacts were actually built.
 
 ## General

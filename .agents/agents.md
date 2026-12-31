@@ -13,4 +13,4 @@ Web app split into `index.html` (markup only), `css/app.css`, and classic script
 
 ## Docs
 - User-facing documentation lives in the **Docs tab** (`#view-docs`) in `index.html`. Keep it updated when features change.
-- Known issues go in `bugs_and_improvements.md` — do not fix them during a docs pass.
+- Agent working docs live in `.agents/` (`agents.md`, `lessons.md`, `tasks.md`). Do not add personal names, email addresses, or local paths to tracked files.

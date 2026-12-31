@@ -2,8 +2,7 @@
   "name": "better-chinese-flashcards",
   "version": "1.0.0",
   "description": "Flashcards for simplified and traditional Chinese, with spaced repetition.",
-  "homepage": "https://github.com/floris/better-chinese-flashcards",
-  "author": { "name": "Floris", "email": "floris@example.com" },
+  "author": { "name": "Better Chinese Flashcards" },
   "main": "main.js",
   "license": "MIT",
   "scripts": {
@@ -48,7 +47,7 @@
       ],
       "category": "Education",
       "icon": "assets/icon.png",
-      "maintainer": "Floris <floris@example.com>",
+      "maintainer": "Better Chinese Flashcards",
       "description": "Flashcards for simplified and traditional Chinese, with spaced repetition."
     },
     "win": {
