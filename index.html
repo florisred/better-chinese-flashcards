@@ -46,6 +46,22 @@ form .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
 label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
 input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
 textarea{min-height:70px}
+/* File inputs: the global input rule (width:100% + padding) stretches the native
+   "Choose file" button / filename area and overflows the card. Constrain it to
+   its own row in the .flex row so it never pushes the buttons out. */
+input[type="file"]{width:100%;flex:1 1 100%;min-width:0;max-width:100%;padding:6px 10px}
+input[type="file"]::file-selector-button,
+input[type="file"]::-webkit-file-upload-button{background:var(--soft);color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin-right:8px;font:inherit;font-weight:600;cursor:pointer}
+.import-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
+.deck-pick{display:grid;gap:6px;margin:10px 0}
+.deck-pick label{display:flex;gap:7px;align-items:center;font-weight:500;margin:0}
+.deck-pick input{width:auto}
+.export-cols{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0}
+.export-cols label{display:flex;gap:6px;align-items:center;font-weight:500;margin:0}
+.export-cols input{width:auto}
+.import-preview{margin-top:10px}
+.import-preview h3{margin:0 0 6px;font-size:13px;color:var(--muted)}
+.import-preview .deck-pick{margin:0}
 button.primary{background:var(--accent);color:#fff;border:0;padding:11px 18px;border-radius:10px;font-weight:700;cursor:pointer}
 button.secondary{background:var(--soft);color:var(--ink);border:1px solid var(--border);padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:600}
 button.danger{background:var(--again);color:#fff;border:0;padding:8px 12px;border-radius:8px;cursor:pointer}
@@ -62,7 +78,51 @@ th{font-size:13px;color:var(--muted)}
 .deckrow{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
 kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border-radius:6px;font-size:12px}
 .empty{text-align:center;padding:30px;color:var(--muted)}
-@media(max-width:700px){ .flash .script{font-size:44px} .flash{padding:20px} }
+/* Stats */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow)}
+.kpi h2{margin:0 0 4px;font-size:13px;color:var(--muted)}
+.kpi .big{font-size:26px;font-weight:800}
+.kpi .sub{font-size:12px;color:var(--muted)}
+.hbar{display:flex;align-items:center;gap:8px;margin:7px 0}
+.hbar .lbl{width:130px;flex-shrink:0;font-size:13px;text-align:right}
+.hbar .track{flex:1;height:12px;background:var(--soft);border-radius:999px;overflow:hidden}
+.hbar .fill{height:100%}
+.hbar .val{font-size:13px;font-weight:700;min-width:46px}
+.stackbar{display:flex;height:18px;border-radius:999px;overflow:hidden;background:var(--soft)}
+.stackbar span{display:block;height:100%}
+.stat-table{width:100%}
+.stat-table th,.stat-table td{padding:8px 10px}
+.picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:8px}
+.picker h3{margin:0 0 6px;font-size:13px;color:var(--muted)}
+.picker label{display:flex;gap:7px;align-items:center;font-weight:500;margin:0}
+.picker input{width:auto}
+#statsPanels .cardbox{margin-top:16px}
+.stat-note{font-size:13px;color:var(--muted);margin-top:8px}
+.card-list{margin:0;padding:0;list-style:none}
+.card-list li{padding:7px 0;border-bottom:1px solid var(--border)}
+.card-list li:last-child{border-bottom:0}
+/* Study session setup: one panel, one grid — every section the same size. */
+.study-panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.study-panel-head h2{margin:0;font-size:16px}
+.study-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.study-section h3{margin:0 0 10px;font-size:14px}
+.field-row{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.field-label{font-size:13px;font-weight:600;width:82px;flex-shrink:0}
+.field-row .seg{flex:1}
+.field-row input{flex:1}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;min-height:38px;padding:9px 10px;border:1px solid var(--border);background:var(--soft);color:var(--ink);border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.seg button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.deck-chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 12px;border:1px solid var(--border);background:var(--soft);color:var(--ink);border-radius:999px;font:inherit;font-weight:600;cursor:pointer}
+.chip.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.chip .chip-count{font-weight:400;font-size:12px;opacity:.85}
+.presets{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px;border-top:1px solid var(--border);padding-top:14px}
+.presets span{font-size:13px;font-weight:600;margin-right:2px}
+.presets button{padding:8px 12px;border:1px solid var(--border);background:var(--soft);color:var(--ink);border-radius:999px;font:inherit;font-weight:600;cursor:pointer}
+@media(max-width:700px){ .flash .script{font-size:44px} .flash{padding:20px} .field-row{flex-direction:column;align-items:stretch} .field-label{width:auto} }
 </style>
 </head>
 <body>
@@ -82,26 +142,53 @@ kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border
 <main>
 <!-- STUDY -->
 <section id="view-study" class="active">
-  <div class="toolbar">
-    <div class="cardbox" style="flex:1;min-width:280px">
-      <h2 class="small" style="margin:0 0 8px">Study deck</h2>
-      <label class="small">One deck or all <select id="studyDeckSelect" style="width:auto;display:inline-block"></select></label>
-      <div class="flex" style="margin-top:8px"><button class="secondary" id="editSelectionBtn">Edit selection…</button><span class="muted small" id="selectionSummary"></span></div>
-      <p class="muted small">Multi-deck selections are made in the <b>Decks</b> tab, so this page stays short with many decks.</p>
+  <div class="cardbox study-panel">
+    <div class="study-panel-head"><h2>Session setup</h2><span class="muted small" id="sessionSummary"></span></div>
+    <div class="study-grid">
+      <div class="study-section">
+        <h3>Decks</h3>
+        <div id="deckChips" class="deck-chips"></div>
+        <p class="muted small" id="deckSummary"></p>
+      </div>
+      <div class="study-section">
+        <h3>Front side</h3>
+        <div class="field-row"><span class="field-label">Main</span>
+          <div class="seg" data-side="front" data-role="main" role="group" aria-label="Front main field">
+            <button data-value="chinese">Chinese</button><button data-value="pinyin">Pinyin</button><button data-value="english">English</button>
+          </div></div>
+        <div class="field-row"><span class="field-label">Also show</span>
+          <div class="seg" data-side="front" data-role="extra" role="group" aria-label="Front also show">
+            <button data-value="none">None</button><button data-value="chinese">Chinese</button><button data-value="pinyin">Pinyin</button><button data-value="english">English</button>
+          </div></div>
+      </div>
+      <div class="study-section">
+        <h3>Back side</h3>
+        <div class="field-row"><span class="field-label">Main</span>
+          <div class="seg" data-side="back" data-role="main" role="group" aria-label="Back main field">
+            <button data-value="chinese">Chinese</button><button data-value="pinyin">Pinyin</button><button data-value="english">English</button>
+          </div></div>
+        <div class="field-row"><span class="field-label">Also show</span>
+          <div class="seg" data-side="back" data-role="extra" role="group" aria-label="Back also show">
+            <button data-value="none">None</button><button data-value="chinese">Chinese</button><button data-value="pinyin">Pinyin</button><button data-value="english">English</button>
+          </div></div>
+      </div>
+      <div class="study-section">
+        <h3>Script &amp; limits</h3>
+        <div class="field-row"><span class="field-label">Script</span>
+          <div class="seg" data-side="script" role="group" aria-label="Chinese script">
+            <button data-value="both">Both</button><button data-value="simplified">Simplified</button><button data-value="traditional">Traditional</button>
+          </div></div>
+        <div class="field-row"><span class="field-label">New / day</span>
+          <input id="newPerDay" type="number" min="1" max="100" aria-label="New cards per day"></div>
+        <button class="secondary" id="rebuildQueue">Rebuild queue</button>
+      </div>
     </div>
-    <div class="cardbox">
-      <h2 class="small" style="margin:0 0 8px">Front side</h2>
-      <label class="small">Main <select id="frontField" style="width:auto;display:inline-block"><option value="chinese">Chinese</option><option value="pinyin">Pinyin</option><option value="english">English</option></select></label>
-      <label class="small">Also show <select id="frontExtra" style="width:auto;display:inline-block"><option value="none">Nothing</option><option value="chinese">Chinese</option><option value="pinyin">Pinyin</option><option value="english">English</option></select></label>
+    <div class="presets"><span>Presets</span>
+      <button data-preset="chinese-english">Chinese → English</button>
+      <button data-preset="pinyin-chinese">Pinyin → Chinese</button>
+      <button data-preset="english-chinese">English → Chinese</button>
+      <button data-preset="chinese-pinyin-english">Chinese + Pinyin → English</button>
     </div>
-    <div class="cardbox">
-      <h2 class="small" style="margin:0 0 8px">Back side</h2>
-      <label class="small">Main <select id="backField" style="width:auto;display:inline-block"><option value="chinese">Chinese</option><option value="pinyin">Pinyin</option><option value="english">English</option></select></label>
-      <label class="small">Also show <select id="backExtra" style="width:auto;display:inline-block"><option value="none">Nothing</option><option value="chinese">Chinese</option><option value="pinyin">Pinyin</option><option value="english">English</option></select></label>
-      <select id="scriptPref" style="width:auto;display:inline-block"><option value="both">Simplified + Traditional</option><option value="simplified">Simplified only</option><option value="traditional">Traditional only</option></select>
-    </div>
-    <label class="small">New / day <input id="newPerDay" type="number" min="1" max="100" style="width:70px;display:inline-block"></label>
-    <button class="secondary" id="rebuildQueue">Rebuild queue</button>
   </div>
   <div class="progress"><div id="progressFill"></div></div>
   <p class="muted small" id="queueInfo" style="text-align:center"></p>
@@ -164,39 +251,97 @@ kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border
 
 <!-- STATS -->
 <section id="view-stats">
-  <div class="grid" id="statCards"></div>
-  <div class="cardbox" style="margin-top:16px">
-    <h2>Reviews — last 14 days</h2><div class="chart" id="chart"></div><div class="muted small" id="chartLabels"></div>
+  <div class="cardbox">
+    <h2>Stats — pick what you care about</h2>
+    <div class="flex">
+      <label class="small">Deck scope <select id="statsScope" style="width:auto"></select></label>
+      <label class="small">Activity range <select id="statsRange" style="width:auto">
+        <option value="7">Last 7 days</option><option value="14" selected>Last 14 days</option>
+        <option value="30">Last 30 days</option><option value="90">Last 90 days</option>
+        <option value="0">All recorded days</option></select></label>
+      <button class="secondary" id="statsShowAll">Show all</button>
+      <button class="secondary" id="statsEssentials">Essentials only</button>
+      <button class="secondary" id="statsHideAll">Hide all</button>
+    </div>
+    <details open>
+      <summary class="small" style="font-weight:700;cursor:pointer;margin-top:10px">Panels shown</summary>
+      <div class="picker" id="statsPicker"></div>
+    </details>
+    <p class="muted small" id="statsNote">Card-based panels follow the deck scope. Review-log panels (retention, habits, activity, sessions) are recorded globally, not per deck.</p>
   </div>
-  <div class="cardbox" style="margin-top:16px"><h2>By deck</h2><div id="deckStats"></div></div>
+  <div id="statsPanels"></div>
 </section>
 
 <!-- IMPORT -->
 <section id="view-import">
-  <div class="grid">
+  <div class="cardbox" style="margin-bottom:12px">
+    <h2>Import options</h2>
+    <p class="muted small">These apply to every import below. Preview first, then pick which decks in the file to import — you can import one deck from a multi-deck file without importing the rest.</p>
+    <div class="flex" style="margin-top:10px">
+      <span class="small"><b>Destination:</b></span>
+      <label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0"><input type="radio" name="importDest" value="file" checked style="width:auto"> Use deck names in file (create missing decks)</label>
+      <label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0"><input type="radio" name="importDest" value="existing" style="width:auto"> Import all into:</label>
+      <select id="importDestDeck" style="width:auto;flex:1"></select>
+      <label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0"><input type="radio" name="importDest" value="new" style="width:auto"> Import into a new deck:</label>
+      <input id="importNewDeckName" placeholder="New deck name" style="width:auto;flex:1">
+      <label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0"><input type="checkbox" id="importCreateDecks" checked style="width:auto"> Create decks named in file</label>
+    </div>
+    <div class="flex" style="margin-top:10px">
+      <span class="small"><b>Duplicates:</b></span>
+      <label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0"><input type="radio" name="importDup" value="skip" checked style="width:auto"> Skip</label>
+      <label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0"><input type="radio" name="importDup" value="update" style="width:auto"> Update existing card</label>
+      <label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0"><input type="radio" name="importDup" value="keep" style="width:auto"> Import anyway (keep both)</label>
+      <label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0"><input type="checkbox" id="importPreserveState" checked style="width:auto"> Preserve review progress from file (if present)</label>
+    </div>
+  </div>
+  <div class="import-grid">
     <div class="cardbox">
       <h2>Export your decks</h2>
-      <p class="muted small">Download all decks and cards as Excel (.xlsx) — Chinese, pinyin and English in separate columns — or as JSON / CSV.</p>
-      <div class="flex"><button class="primary" id="exportXlsx">Download Excel (.xlsx)</button><button class="secondary" id="exportJson">Download JSON</button><button class="secondary" id="exportCsv">Download CSV</button></div>
+      <p class="muted small">Pick the decks to export — one deck, several, or all (archived decks included if ticked). Export as one combined file, or one file per deck.</p>
+      <div class="deck-pick" id="exportDeckList"></div>
+      <div class="flex"><button class="secondary" id="exportSelectAll">Select all</button><button class="secondary" id="exportSelectNone">Select none</button></div>
+      <div class="flex" style="margin-top:10px">
+        <label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0"><input type="radio" name="exportMode" value="combined" checked style="width:auto"> One combined file</label>
+        <label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0"><input type="radio" name="exportMode" value="separate" style="width:auto"> One file per deck</label>
+      </div>
+      <p class="muted small" style="margin:10px 0 4px">Columns (CSV / Excel only — simplified, meaning and deck are always included):</p>
+      <div class="export-cols">
+        <label><input type="checkbox" data-export-col="traditional" checked style="width:auto"> traditional</label>
+        <label><input type="checkbox" data-export-col="pinyin" checked style="width:auto"> pinyin</label>
+        <label><input type="checkbox" data-export-col="hsk" checked style="width:auto"> hsk</label>
+        <label><input type="checkbox" data-export-col="tags" checked style="width:auto"> tags</label>
+        <label><input type="checkbox" data-export-col="example_zh" checked style="width:auto"> example_zh</label>
+        <label><input type="checkbox" data-export-col="example_en" checked style="width:auto"> example_en</label>
+        <label><input type="checkbox" data-export-col="notes" checked style="width:auto"> notes</label>
+      </div>
+      <div class="flex">
+        <label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0"><input type="checkbox" id="exportProgress" checked style="width:auto"> Include review progress (JSON only)</label>
+        <label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0"><input type="checkbox" id="exportDeckMeta" checked style="width:auto"> Include deck metadata (JSON only)</label>
+      </div>
+      <div class="flex" style="margin-top:10px"><button class="primary" id="exportXlsx">Download Excel (.xlsx)</button><button class="secondary" id="exportJson">Download JSON</button><button class="secondary" id="exportCsv">Download CSV</button></div>
+      <div class="muted small" id="exportMsg"></div>
     </div>
     <div class="cardbox">
       <h2>Import Excel (.xlsx)</h2>
       <p class="muted small">Choose an Excel file. First row = headers. Recognised columns (English or Dutch): <code>simplified, traditional, pinyin, meaning</code> (also <code>chinese, english, engels, vereenvoudigd, traditioneel…</code>), plus optional <code>deck</code> (decks are created automatically), <code>hsk, tags, example_zh, example_en, notes</code>. If there is no header row, columns are assumed to be simplified, traditional, pinyin, meaning, deck.</p>
-      <div class="flex"><input type="file" id="xlsxFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="width:auto"><button class="primary" id="importXlsx">Import Excel</button><button class="secondary" id="sampleXlsx">Download sample .xlsx</button></div>
+      <div class="flex"><input type="file" id="xlsxFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><button class="secondary" id="previewXlsx">Preview</button><button class="primary" id="importXlsx">Import selected decks</button><button class="secondary" id="sampleXlsx">Download sample .xlsx</button></div>
+      <div class="import-preview" id="xlsxPreview"></div>
       <div class="muted small" id="xlsxMsg"></div>
     </div>
     <div class="cardbox">
       <h2>Import JSON</h2>
-      <p class="muted small">Paste a previously exported file, or choose a file. Cards are merged by ID; duplicates by simplified+deck are skipped.</p>
+      <p class="muted small">Paste a previously exported file, or choose a file. Preview shows the decks in the file — import one deck, several, or all.</p>
       <textarea id="jsonInput" placeholder='[{"simplified":"你好","traditional":"你好","pinyin":"nǐ hǎo","meaning":"hello"}]'></textarea>
-      <div class="flex" style="margin-top:10px"><input type="file" id="jsonFile" accept=".json,application/json" style="width:auto"><button class="primary" id="importJson">Import JSON</button></div>
+      <div class="flex" style="margin-top:10px"><input type="file" id="jsonFile" accept=".json,application/json"><button class="secondary" id="previewJson">Preview</button><button class="primary" id="importJson">Import selected decks</button></div>
+      <div class="import-preview" id="jsonPreview"></div>
       <div class="muted small" id="jsonMsg"></div>
     </div>
     <div class="cardbox">
       <h2>Import CSV</h2>
-      <p class="muted small">Columns: <code>simplified, traditional, pinyin, meaning, deck, hsk, tags, example_zh, example_en, notes</code>. Header row required.</p>
-      <textarea id="csvInput" placeholder="simplified,traditional,pinyin,meaning,deck,hsk,tags,example_zh,example_en,notes&#10;你好,你好,nǐ hǎo,hello,HSK 1,1,greeting,你好吗？,How are you?,"></textarea>
-      <div class="flex" style="margin-top:10px"><input type="file" id="csvFile" accept=".csv,text/csv" style="width:auto"><button class="primary" id="importCsv">Import CSV</button><button class="secondary" id="sampleCsv">Download sample CSV</button></div>
+      <p class="muted small">Columns: <code>simplified, traditional, pinyin, meaning, deck, hsk, tags, example_zh, example_en, notes</code>. Header row required. Preview shows the decks in the file — import one deck, several, or all.</p>
+      <textarea id="csvInput" placeholder="simplified,traditional,pinyin,meaning,deck,hsk,tags,example_zh,example_en,notes&#10;你好,你好,nǐ hǎo,hello,HSK 1,1,greeting,你好吗？,How are you?,""></textarea>
+      <div class="flex" style="margin-top:10px"><input type="file" id="csvFile" accept=".csv,text/csv"><button class="secondary" id="previewCsv">Preview</button><button class="primary" id="importCsv">Import selected decks</button><button class="secondary" id="sampleCsv">Download sample CSV</button></div>
+      <div class="import-preview" id="csvPreview"></div>
       <div class="muted small" id="csvMsg"></div>
     </div>
   </div>
@@ -206,7 +351,8 @@ kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border
 <script>
 const LS_KEY='better-chinese-flashcards-v1';
 const uid=()=> 'c_'+Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
-const todayStr=()=>new Date().toISOString().slice(0,10);
+function dayKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+const todayStr=()=>dayKey(new Date());
 function fmtDue(ts){ if(!ts) return '—'; const d=new Date(ts); return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }
 function statusOf(c){ if(c.state.reps===0) return 'new'; if(c.state.interval>=21) return 'mastered'; if(c.state.interval>0 && c.state.interval<21) return 'review'; return 'learning'; }
 
@@ -390,8 +536,8 @@ function seedState(){
       tags:[], exampleZh:exZh, exampleEn:exEn, notes:'', createdAt:now,
       state:{reps:0,ease:2.5,interval:0,due:now,lastReview:null,lapses:0}
     })),
-    settings:{script:'both',frontField:'chinese',frontExtra:'none',backField:'english',backExtra:'pinyin',showPinyinFront:false,showMeaningFront:false,newPerDay:20,selectedDeck:'all',selectedDecks:['all'],theme:'light'},
-    log:[], session:{done:0,total:0,correct:0}
+    settings:{script:'both',frontField:'chinese',frontExtra:'none',backField:'english',backExtra:'pinyin',showPinyinFront:false,showMeaningFront:false,newPerDay:20,selectedDeck:'all',selectedDecks:['all'],theme:'light',statsRange:14,statsScope:'all',statsPanels:null},
+    log:[], session:{done:0,total:0,correct:0}, sessions:[]
   };
 }
 function normalizeSettings(s){
@@ -402,14 +548,25 @@ function normalizeSettings(s){
   st.frontExtra=st.frontExtra||(st.showPinyinFront?'pinyin':(st.showMeaningFront?'english':'none'));
   st.backExtra=st.backExtra||'pinyin';
   st.newPerDay=st.newPerDay||20; st.theme=st.theme||'light';
+  // Legacy states could store an extra equal to its own main; coerce to none
+  // so the duplicate can never be carried forward (the UI now disables it).
+  if(st.frontExtra===st.frontField) st.frontExtra='none';
+  if(st.backExtra===st.backField) st.backExtra='none';
   // Keep an explicit empty array: it means "no decks selected", not "all".
   st.selectedDecks=Array.isArray(st.selectedDecks)?st.selectedDecks:[st.selectedDeck||'all'];
   st.selectedDeck=st.selectedDecks.includes('all')?'all':(st.selectedDecks[0]||'all');
+  st.statsRange=Number.isFinite(+st.statsRange)?+st.statsRange:14;
+  st.statsScope=st.statsScope||'all';
+  if(!Array.isArray(st.statsPanels)) st.statsPanels=null; // null = show every panel
+  s.sessions=Array.isArray(s.sessions)?s.sessions:[];
+  // Older log entries only had reviews/correct; give them grade fields so stats can
+  // distinguish them from the new grade-level logging without inventing data.
+  (s.log||[]).forEach(e=>{ e.again=e.again||0; e.hard=e.hard||0; e.good=e.good||0; e.easy=e.easy||0; });
   return s;
 }
-function load(){ try{ const raw=localStorage.getItem(LS_KEY); if(raw) return normalizeSettings(JSON.parse(raw)); }catch(e){} const s=seedState(); localStorage.setItem(LS_KEY,JSON.stringify(s)); return s; }
+function load(){ try{ const raw=localStorage.getItem(LS_KEY); if(raw) return normalizeSettings(JSON.parse(raw)); }catch(e){} const s=seedState(); try{ localStorage.setItem(LS_KEY,JSON.stringify(s)); }catch(e){} return s; }
 let state=load();
-function save(){ localStorage.setItem(LS_KEY,JSON.stringify(state)); refreshHeader(); }
+function save(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(state)); }catch(e){} refreshHeader(); }
 function deckName(id){ const d=state.decks.find(d=>d.id===id); return d?d.name:'(deleted)'; }
 function isDue(c){ return c.state.due<=Date.now(); }
 
@@ -422,6 +579,7 @@ document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',
   if(b.dataset.view==='decks') renderDecks();
   if(b.dataset.view==='stats') renderStats();
   if(b.dataset.view==='study'){ if(!queue.length && state.cards.length) buildQueue(); else renderStudy(); }
+  if(b.dataset.view==='import'){ renderExportDeckPicker(); renderImportDestSelect(); }
 }));
 function refreshHeader(){
   const due=state.cards.filter(isDue).length;
@@ -442,27 +600,39 @@ function setSelectedDecks(ids){
   save();
 }
 function selectedDeckIds(){ return isAllSelected() ? 'all' : (state.settings.selectedDecks||[]); }
-// Compact Study control: a single dropdown (All decks / one deck), plus a
-// summary of any multi-deck selection made in the Decks tab. The long
-// checkbox list lives only in Decks.
-function renderStudyDeckSelect(){
-  const el=document.getElementById('studyDeckSelect'); if(!el) return;
-  const sel=selectedDeckIds(); const act=activeDecks();
-  const opts=[`<option value="all"${sel==='all'?' selected':''}>All decks</option>`]
-    .concat(act.map(d=>`<option value="${d.id}"${sel!=='all'&&sel.length===1&&sel[0]===d.id?' selected':''}>${d.name} (${state.cards.filter(c=>c.deckId===d.id).length})</option>`));
-  if(sel!=='all' && sel.length>1) opts.push(`<option value="custom" selected>Selection: ${sel.map(deckName).join(', ')} (${sel.length} decks)</option>`);
-  if(sel!=='all' && sel.length===0) opts.push('<option value="none" selected>No decks selected</option>');
-  el.innerHTML=opts.join('');
-  el.onchange=()=>{
-    const v=el.value;
+// Deck chips on the Study page itself: the one deck selection, shared with
+// the Decks-tab checkboxes through setSelectedDecks(). All = all active decks;
+// individual chips toggle, and a full set normalizes back to ['all'].
+function renderDeckChips(){
+  const container=document.getElementById('deckChips'); if(!container) return;
+  const act=activeDecks();
+  const sel=state.settings.selectedDecks||[];
+  const allSel=isAllSelected();
+  const count=id=>state.cards.filter(c=>c.deckId===id).length;
+  const due=id=>state.cards.filter(c=>c.deckId===id && isDue(c)).length;
+  const chip=(value,label,active,extra)=>`<button class="chip${active?' active':''}" data-deck-chip="${value}" aria-pressed="${active}">${label}${extra?` <span class="chip-count">${extra}</span>`:''}</button>`;
+  container.innerHTML =
+    chip('all','All decks',allSel,`${act.reduce((a,d)=>a+count(d.id),0)} cards`) +
+    act.map(d=>chip(d.id,d.name,allSel||sel.includes(d.id),`${count(d.id)} · ${due(d.id)} due`)).join('') +
+    (act.length===0?'<span class="muted small">No active decks.</span>':'');
+  container.querySelectorAll('[data-deck-chip]').forEach(el=>el.addEventListener('click',()=>{
+    const v=el.dataset.deckChip;
     if(v==='all') setSelectedDecks(act.map(d=>d.id));
-    else if(v==='none') setSelectedDecks([]);
-    else if(v==='custom') return; // keep the Decks-tab selection; changing it happens there
-    else setSelectedDecks([v]);
+    else {
+      const cur=new Set(allSel?act.map(d=>d.id):sel);
+      cur.has(v)?cur.delete(v):cur.add(v);
+      setSelectedDecks([...cur]);
+    }
     buildQueue();
-  };
-  const sum=document.getElementById('selectionSummary');
-  if(sum) sum.textContent = sel==='all' ? 'Selection: all decks' : (sel.length ? `Selection: ${sel.map(deckName).join(', ')}` : 'Selection: none');
+  }));
+  const ids=selectedDeckIds();
+  const pool=ids==='all'?act:act.filter(d=>ids.includes(d.id));
+  const dueN=pool.reduce((a,d)=>a+due(d.id),0);
+  const newN=pool.reduce((a,d)=>a+state.cards.filter(c=>c.deckId===d.id && c.state.reps===0).length,0);
+  const sum=document.getElementById('deckSummary');
+  if(sum) sum.textContent = pool.length ? `${pool.map(d=>d.name).join(', ')} · ${dueN} due · ${newN} new` : 'No decks selected — pick a deck above.';
+  const sess=document.getElementById('sessionSummary');
+  if(sess) sess.textContent = ids==='all' ? 'All decks' : (ids.length?`${ids.length} deck${ids.length>1?'s':''} selected`:'No decks selected');
 }
 function fillDeckSelects(){
   const act=activeDecks();
@@ -474,12 +644,13 @@ function fillDeckSelects(){
     if(id==='fDeck') el.innerHTML=act.map(d=>`<option value="${d.id}">${d.name}</option>`).join('');
     el.value = id==='fDeck' ? (act[0]?.id||'') : (opts.some(d=>d.id===prev) ? prev : 'all');
   });
-  renderStudyDeckSelect();
+  renderDeckChips();
 }
-function logReview(good){
+function logReview(grade){
   const d=todayStr();
-  let e=state.log.find(x=>x.date===d); if(!e){ e={date:d,reviews:0,correct:0}; state.log.push(e); }
-  e.reviews++; if(good) e.correct++;
+  let e=state.log.find(x=>x.date===d); if(!e){ e={date:d,reviews:0,correct:0,again:0,hard:0,good:0,easy:0}; state.log.push(e); }
+  e.reviews++; if(grade!=='again') e.correct++;
+  if(grade in e) e[grade]++;
 }
 
 // ---------- Scheduling (SM-2 style) ----------
@@ -498,7 +669,7 @@ function gradeCard(c,grade){
   else if(grade==='good'){ s.reps++; }
   else if(grade==='easy'){ s.reps++; s.ease=Math.min(3.0,s.ease+0.1); }
   s.interval=iv; s.lastReview=Date.now(); s.due=Date.now()+iv*24*60*60*1000;
-  logReview(grade==='again'?false:true);
+  logReview(grade);
   state.session.done++; if(grade!=='again') state.session.correct++;
   save();
 }
@@ -518,7 +689,7 @@ function buildQueue(){
   currentCard=queue[0]||null;
   const qi=document.getElementById('queueInfo');
   if(qi) qi.textContent=`Queue: ${due.length} due · ${news.length} new (limit ${state.settings.newPerDay}/day) · ${pool.filter(c=>c.state.reps===0).length} new total · ${sel==='all'?'all decks':(sel.length?sel.map(deckName).join(', '):'no decks selected')}`;
-  renderStudyDeckSelect(); renderStudy();
+  renderDeckChips(); renderStudy();
 }
 function displayScript(c){
   const s=state.settings.script;
@@ -577,7 +748,13 @@ function renderStudy(){
   document.getElementById('flashCard').addEventListener('click',e=>{ if(!flipped && !e.target.closest('button')) flipCard(); });
 }
 function flipCard(){ flipped=!flipped; renderStudy(); }
-function rate(g){ if(!currentCard) return; gradeCard(currentCard,g); qIndex++; flipped=false; if(document.activeElement) document.activeElement.blur(); renderStudy(); }
+function rate(g){ if(!currentCard) return; gradeCard(currentCard,g); qIndex++; flipped=false; if(document.activeElement) document.activeElement.blur();
+  // Record the completed session exactly once (when the last card is graded).
+  if(queue.length && qIndex>=queue.length && state.session.total>0){
+    state.sessions.push({date:dayKey(new Date()),done:state.session.done,total:state.session.total,correct:state.session.correct});
+    if(state.sessions.length>100) state.sessions=state.sessions.slice(-100);
+  }
+  renderStudy(); }
 function speak(text){ try{ const u=new SpeechSynthesisUtterance(text); u.lang='zh-CN'; u.rate=0.9; speechSynthesis.speak(u);}catch(e){} }
 function editCard(id){
   const c=state.cards.find(x=>x.id===id); if(!c) return;
@@ -595,22 +772,45 @@ function editCard(id){
   window.scrollTo(0,0);
 }
 document.getElementById('rebuildQueue').addEventListener('click',buildQueue);
-// Side settings re-render the CURRENT card immediately (front or back), not the next one.
-function applySideSettings(){ renderStudy(); }
-function setSide(which,value){
-  state.settings[which]=value;
-  // Keep front and back main fields different so the flip actually teaches something.
-  if(which==='frontField' && state.settings.backField===value) state.settings.backField=value==='chinese'?'english':'chinese';
-  if(which==='backField' && state.settings.frontField===value) state.settings.frontField=value==='chinese'?'english':'chinese';
-  document.getElementById('frontField').value=state.settings.frontField;
-  document.getElementById('backField').value=state.settings.backField;
-  save(); applySideSettings();
+// Segmented controls: exactly one Main per side; the Also-show option equal to
+// Main is disabled, so a side can never show the same field twice. Front and
+// back mains are independent — changing one never moves the other. Changes
+// re-render the CURRENT card immediately, not the next one.
+function syncSideControls(){
+  const s=state.settings;
+  document.querySelectorAll('.seg').forEach(seg=>{
+    const side=seg.dataset.side, role=seg.dataset.role;
+    const value = side==='script' ? s.script : (role==='main' ? s[side+'Field'] : s[side+'Extra']);
+    seg.querySelectorAll('button').forEach(b=>{
+      b.classList.toggle('active', b.dataset.value===value);
+      b.setAttribute('aria-pressed', b.dataset.value===value ? 'true' : 'false');
+      if(role==='extra') b.disabled = b.dataset.value!=='none' && b.dataset.value===s[side+'Field'];
+    });
+  });
+  const np=document.getElementById('newPerDay');
+  if(np && document.activeElement!==np) np.value=s.newPerDay;
 }
-document.getElementById('frontField').addEventListener('change',e=>setSide('frontField',e.target.value));
-document.getElementById('frontExtra').addEventListener('change',e=>{ state.settings.frontExtra=e.target.value; save(); applySideSettings(); });
-document.getElementById('backField').addEventListener('change',e=>setSide('backField',e.target.value));
-document.getElementById('backExtra').addEventListener('change',e=>{ state.settings.backExtra=e.target.value; save(); applySideSettings(); });
-document.getElementById('scriptPref').addEventListener('change',e=>{ state.settings.script=e.target.value; save(); applySideSettings(); });
+document.querySelectorAll('.seg').forEach(seg=>seg.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b||b.disabled) return;
+  const side=seg.dataset.side, role=seg.dataset.role;
+  if(side==='script'){ state.settings.script=b.dataset.value; }
+  else if(role==='main'){
+    state.settings[side+'Field']=b.dataset.value;
+    if(state.settings[side+'Extra']===b.dataset.value) state.settings[side+'Extra']='none';
+  }
+  else state.settings[side+'Extra']=b.dataset.value;
+  save(); syncSideControls(); renderStudy();
+}));
+const PRESETS={
+  'chinese-english':{frontField:'chinese',frontExtra:'none',backField:'english',backExtra:'pinyin'},
+  'pinyin-chinese':{frontField:'pinyin',frontExtra:'none',backField:'chinese',backExtra:'english'},
+  'english-chinese':{frontField:'english',frontExtra:'none',backField:'chinese',backExtra:'pinyin'},
+  'chinese-pinyin-english':{frontField:'chinese',frontExtra:'pinyin',backField:'english',backExtra:'none'},
+};
+document.querySelectorAll('[data-preset]').forEach(btn=>btn.addEventListener('click',()=>{
+  Object.assign(state.settings, PRESETS[btn.dataset.preset]);
+  save(); syncSideControls(); renderStudy();
+}));
 document.getElementById('newPerDay').addEventListener('change',e=>{ state.settings.newPerDay=Math.min(100,Math.max(1,parseInt(e.target.value)||20)); e.target.value=state.settings.newPerDay; save(); buildQueue(); });
 // Pronunciation via delegation (card id only — no user text embedded in handlers).
 document.addEventListener('click',e=>{
@@ -696,7 +896,6 @@ function archiveDeck(id){
 }
 function studyDeck(id){ setSelectedDecks([id]); document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.view==='study')); document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('active',s.id==='view-study')); buildQueue(); }
 document.getElementById('studySelectedDecks').addEventListener('click',()=>{ document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.view==='study')); document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('active',s.id==='view-study')); buildQueue(); });
-document.getElementById('editSelectionBtn').addEventListener('click',()=>{ document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.view==='decks')); document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('active',s.id==='view-decks')); renderDecks(); });
 function renameDeck(id){ const d=state.decks.find(x=>x.id===id); const n=prompt('Deck name', d.name); if(n&&n.trim()){ d.name=n.trim(); save(); fillDeckSelects(); renderDecks(); renderBrowse(); } }
 function deleteDeck(id){ if(!confirm('Delete this deck and all its cards?')) return; state.cards=state.cards.filter(c=>c.deckId!==id); state.decks=state.decks.filter(d=>d.id!==id); state.settings.selectedDecks=(state.settings.selectedDecks||[]).filter(x=>x!==id); if(!state.settings.selectedDecks.length) state.settings.selectedDecks=['all']; save(); fillDeckSelects(); renderDecks(); buildQueue(); }
 document.getElementById('deckForm').addEventListener('submit',e=>{
@@ -705,60 +904,543 @@ document.getElementById('deckForm').addEventListener('submit',e=>{
 });
 
 // ---------- Stats ----------
+// Helpers
+function escHtml(v){ return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function pct(n,d){ return d?Math.round(n/d*100)+'%':'—'; }
+function avgOf(a){ return a.length?a.reduce((x,y)=>x+y,0)/a.length:0; }
+function medianOf(a){ if(!a.length) return 0; const s=[...a].sort((x,y)=>x-y); return s[Math.floor(s.length/2)]; }
+function dayAgo(n){ const d=new Date(); d.setDate(d.getDate()-n); return d; }
+function startOfToday(){ const d=new Date(); d.setHours(0,0,0,0); return d; }
+function daysDiff(a,b){ return Math.round((a-b)/86400000); }
+function kpi(label,value,sub){ return `<div class="kpi"><h2>${label}</h2><div class="big">${value}</div>${sub?`<div class="sub">${sub}</div>`:''}</div>`; }
+function hbar(label,value,max,color,display){ return `<div class="hbar"><span class="lbl">${label}</span><div class="track"><div class="fill" style="width:${max?Math.round(value/max*100):0}%;background:${color}"></div></div><span class="val">${display!==undefined?display:value}</span></div>`; }
+function cardList(cards,extra){ return `<ul class="card-list">${cards.map(c=>`<li><b>${escHtml(c.simplified)}</b> <span class="muted small">${escHtml(c.pinyin||'')} · ${escHtml(c.meaning)} · ${escHtml(deckName(c.deckId))}${extra?extra(c):''}</span></li>`).join('')}</ul>`; }
+function emptyScope(){ return '<p class="muted">No cards in this scope yet.</p>'; }
+function retentionInDays(n){ let r=0,c=0; for(let i=0;i<n;i++){ const e=state.log.find(x=>x.date===dayKey(dayAgo(i))); if(e){ r+=e.reviews; c+=e.correct; } } return r?{reviews:r,correct:c,pct:Math.round(c/r*100)}:{reviews:0,correct:0,pct:null}; }
+function reviewedCards(cards){ return cards.filter(c=>c.state.lastReview); }
+
+const STAT_PANELS=[
+ {id:'overview',group:'Overview',title:'Overview',render(d){
+   const {cards}=d; if(!cards.length) return emptyScope();
+   const reviewed=cards.filter(c=>c.state.lastReview).length;
+   const overdue=cards.filter(c=>c.state.reps>0&&c.state.due<startOfToday()).length;
+   const reviewedOnly=cards.filter(c=>c.state.reps>0);
+   return `<div class="stat-grid">
+     ${kpi('Cards in scope',cards.length, d.scope==='all'?'all decks':'deck: '+escHtml(deckName(d.scope)))}
+     ${kpi('Due now',cards.filter(isDue).length,'incl. new cards')}
+     ${kpi('Overdue',overdue,'reviewed, due before today')}
+     ${kpi('New',cards.filter(c=>c.state.reps===0).length, pct(cards.filter(c=>c.state.reps===0).length,cards.length)+' of cards')}
+     ${kpi('Learning',cards.filter(c=>statusOf(c)==='learning').length)}
+     ${kpi('In review',cards.filter(c=>statusOf(c)==='review').length)}
+     ${kpi('Mastered (≥21d)',cards.filter(c=>c.state.interval>=21).length, pct(cards.filter(c=>c.state.interval>=21).length,cards.length)+' of cards')}
+     ${kpi('Ever reviewed',reviewed, pct(reviewed,cards.length)+' of cards')}
+     ${kpi('Avg repetitions',avgOf(cards.map(c=>c.state.reps)).toFixed(1))}
+     ${kpi('Avg ease',reviewedOnly.length?avgOf(reviewedOnly.map(c=>c.state.ease)).toFixed(2):'—', reviewedOnly.length+' reviewed cards')}
+     ${kpi('Avg interval (reviewed)',reviewedOnly.length?Math.round(avgOf(reviewedOnly.map(c=>c.state.interval)))+'d':'—')}
+     ${kpi('Decks',state.decks.length, state.decks.filter(x=>x.archived).length+' archived')}
+   </div>`; }},
+ {id:'due',group:'Overview',title:'Due & workload forecast',render(d){
+   const {cards}=d; if(!cards.length) return emptyScope();
+   const now=new Date(), today=startOfToday();
+   const dueR=cards.filter(c=>c.state.reps>0&&isDue(c));
+   const bucket=(lo,hi)=>cards.filter(c=>c.state.reps>0&&daysDiff(new Date(c.state.due),today)>=lo&&daysDiff(new Date(c.state.due),today)<=hi).length;
+   const next14=[]; for(let i=0;i<14;i++){ const dt=dayAgo(-i); next14.push({date:dayKey(dt),label:dt.toLocaleDateString('en-GB',{day:'numeric',month:'short'}),n:cards.filter(c=>c.state.reps>0&&dayKey(new Date(c.state.due))===dayKey(dt)).length}); }
+   const max=Math.max(1,...next14.map(x=>x.n));
+   const mostOverdue=cards.filter(c=>c.state.reps>0&&c.state.due<today).sort((a,b)=>a.state.due-b.state.due).slice(0,5);
+   const future=cards.filter(c=>c.state.reps>0&&c.state.due>now).sort((a,b)=>a.state.due-b.state.due)[0];
+   return `<div class="stat-grid">
+     ${kpi('Overdue',cards.filter(c=>c.state.reps>0&&c.state.due<today).length)}
+     ${kpi('Due today',cards.filter(c=>c.state.reps>0&&dayKey(new Date(c.state.due))===dayKey(new Date())).length)}
+     ${kpi('Due in 1–3 days',bucket(1,3))} ${kpi('Due in 4–7 days',bucket(4,7))}
+     ${kpi('Due in 8–30 days',bucket(8,30))} ${kpi('Due after 30 days',cards.filter(c=>c.state.reps>0&&daysDiff(new Date(c.state.due),today)>30).length)}
+     ${kpi('Next due',future?fmtDue(future.state.due):'—', future?escHtml(future.simplified):'')}
+     ${kpi('Est. queue today',dueR.length+Math.min(cards.filter(c=>c.state.reps===0).length,state.settings.newPerDay), dueR.length+' due + up to '+state.settings.newPerDay+' new')}
+   </div>
+   <p class="small" style="margin-top:14px"><b>Next 14 days</b> <span class="muted">(reviewed cards only)</span></p>
+   <div class="chart">${next14.map(x=>`<div class="bar" title="${x.date}: ${x.n} due" style="height:${Math.max(4,(x.n/max)*100)}px"></div>`).join('')}</div>
+   <p class="muted small">${next14.map(x=>x.label).join(' · ')}</p>
+   ${mostOverdue.length?`<p class="small" style="margin-top:12px"><b>Most overdue</b></p>${cardList(mostOverdue,c=>` · due ${fmtDue(c.state.due)} · ${daysDiff(today,new Date(c.state.due))}d overdue`)}`:''}`;
+ }},
+ {id:'retention',group:'Performance',title:'Retention & grading',render(d){
+   const total=state.log.reduce((a,x)=>a+x.reviews,0), correct=state.log.reduce((a,x)=>a+x.correct,0);
+   const grades={again:0,hard:0,good:0,easy:0}; state.log.forEach(e=>{ grades.again+=e.again||0; grades.hard+=e.hard||0; grades.good+=e.good||0; grades.easy+=e.easy||0; });
+   const gradeTotal=grades.again+grades.hard+grades.good+grades.easy;
+   const w7=retentionInDays(7), w14=retentionInDays(14), w30=retentionInDays(30);
+   const todayE=state.log.find(x=>x.date===todayStr());
+   const best=[...state.log].sort((a,b)=>b.reviews-a.reviews)[0];
+   return `<div class="stat-grid">
+     ${kpi('Reviews (all time)',total)} ${kpi('Retention',total?pct(correct,total):'—','not Again')}
+     ${kpi('Again rate',gradeTotal?pct(grades.again,gradeTotal):'—', gradeTotal?'from grade-level log':'legacy log only')}
+     ${kpi('Last 7 days',w7.pct===null?'—':w7.pct+'%', w7.reviews+' reviews')}
+     ${kpi('Last 14 days',w14.pct===null?'—':w14.pct+'%', w14.reviews+' reviews')}
+     ${kpi('Last 30 days',w30.pct===null?'—':w30.pct+'%', w30.reviews+' reviews')}
+     ${kpi('Today',todayE?todayE.reviews+' reviews':'0 reviews', todayE?pct(todayE.correct,todayE.reviews)+' retention':'')}
+     ${kpi('Best day',best?best.reviews+' reviews':'—', best?best.date+' · '+pct(best.correct,best.reviews)+' retention':'')}
+   </div>
+   ${gradeTotal?`<p class="small" style="margin-top:14px"><b>Grade mix</b> <span class="muted">(days with grade-level logging only)</span></p>
+     ${hbar('Again',grades.again,gradeTotal,'var(--again)',pct(grades.again,gradeTotal))}
+     ${hbar('Hard',grades.hard,gradeTotal,'var(--hard)',pct(grades.hard,gradeTotal))}
+     ${hbar('Good',grades.good,gradeTotal,'var(--good)',pct(grades.good,gradeTotal))}
+     ${hbar('Easy',grades.easy,gradeTotal,'var(--easy)',pct(grades.easy,gradeTotal))}`
+   :`<p class="stat-note">Grade mix (Again / Hard / Good / Easy) starts recording from now. Older log entries only kept reviews + non-Again counts, so an exact grade split for those days is not recoverable.</p>`}`;
+ }},
+ {id:'habits',group:'Performance',title:'Habits & streaks',render(d){
+   const active=new Set(state.log.filter(x=>x.reviews>0).map(x=>x.date));
+   let streak=0; while(active.has(dayKey(dayAgo(streak)))) streak++;
+   const sorted=[...active].sort();
+   let longest=0, run=0, prev=null;
+   sorted.forEach(k=>{ if(prev&&daysDiff(new Date(k+'T12:00:00'),new Date(prev+'T12:00:00'))===1) run++; else run=1; longest=Math.max(longest,run); prev=k; });
+   let gap=0; for(let i=1;i<sorted.length;i++) gap=Math.max(gap,daysDiff(new Date(sorted[i]+'T12:00:00'),new Date(sorted[i-1]+'T12:00:00')));
+   const activeCounts=state.log.filter(x=>x.reviews>0).map(x=>x.reviews);
+   const last30Active=[...Array(30)].filter((_,i)=>active.has(dayKey(dayAgo(i)))).length;
+   const last=sorted[sorted.length-1];
+   const last7=state.log.filter(x=>{ const dd=daysDiff(new Date(x.date+'T12:00:00'),new Date()); return dd>=0&&dd<7; }).reduce((a,x)=>a+x.reviews,0);
+   const prev7=state.log.filter(x=>{ const dd=daysDiff(new Date(x.date+'T12:00:00'),new Date()); return dd>=7&&dd<14; }).reduce((a,x)=>a+x.reviews,0);
+   const weeks=[0,1,2,3].map(w=>{ let r=0,c=0; for(let i=w*7;i<w*7+7;i++){ const e=state.log.find(x=>x.date===dayKey(dayAgo(i))); if(e){ r+=e.reviews; c+=e.correct; } } return {label:w===0?'This week':w===1?'Last week':'Week −'+w,reviews:r,pct:r?Math.round(c/r*100):null}; });
+   return `<div class="stat-grid">
+     ${kpi('Current streak',streak+'d', active.has(todayStr())?'reviewed today':'last review '+ (last||'—'))}
+     ${kpi('Longest streak',longest+'d')}
+     ${kpi('Active days',active.size)}
+     ${kpi('Avg per active day',activeCounts.length?avgOf(activeCounts).toFixed(1):'—')}
+     ${kpi('Median per active day',activeCounts.length?medianOf(activeCounts):'—')}
+     ${kpi('Longest gap',sorted.length>1?gap+'d':'—','between active days')}
+     ${kpi('Active in last 30d',last30Active+' / 30d', pct(last30Active,30))}
+     ${kpi('Last 7 vs prior 7',last7+' vs '+prev7, last7>prev7?'↑ up':last7<prev7?'↓ down':'→ flat')}
+   </div>
+   <table class="stat-table" style="margin-top:12px"><thead><tr><th>Period</th><th>Reviews</th><th>Retention</th></tr></thead>
+   <tbody>${weeks.map(w=>`<tr><td>${w.label}</td><td>${w.reviews}</td><td>${w.pct===null?'—':w.pct+'%'}</td></tr>`).join('')}</tbody></table>`;
+ }},
+ {id:'activity',group:'Overview',title:'Activity chart',render(d){
+   const {days}=d;
+   if(days.length>180){
+     const byMonth={}; days.forEach(dy=>{ const e=d.logByDate.get(dy.date); const key=dy.date.slice(0,7); byMonth[key]=byMonth[key]||{reviews:0,correct:0}; if(e){ byMonth[key].reviews+=e.reviews; byMonth[key].correct+=e.correct; } });
+     return `<p class="stat-note">Range is too long for a daily chart — showing monthly totals instead.</p>
+       <table class="stat-table"><thead><tr><th>Month</th><th>Reviews</th><th>Retention</th></tr></thead>
+       <tbody>${Object.keys(byMonth).sort().map(k=>`<tr><td>${k}</td><td>${byMonth[k].reviews}</td><td>${byMonth[k].reviews?pct(byMonth[k].correct,byMonth[k].reviews):'—'}</td></tr>`).join('')}</tbody></table>`;
+   }
+   const vals=days.map(dy=>d.logByDate.get(dy.date)?.reviews||0);
+   const max=Math.max(1,...vals);
+   const total=vals.reduce((a,b)=>a+b,0);
+   let cor=0; days.forEach(dy=>{ const e=d.logByDate.get(dy.date); if(e) cor+=e.correct; });
+   const bestI=vals.indexOf(Math.max(...vals));
+   return `<div class="chart">${days.map((dy,i)=>`<div class="bar" title="${dy.date}: ${vals[i]} reviews, ${d.logByDate.get(dy.date)?.correct||0} not Again" style="height:${Math.max(4,(vals[i]/max)*100)}px"></div>`).join('')}</div>
+   <p class="muted small">${days.map(x=>x.label).join(' · ')}</p>
+   <div class="stat-grid" style="margin-top:12px">
+     ${kpi('Reviews in range',total)} ${kpi('Avg / day',(total/days.length).toFixed(1))}
+     ${kpi('Retention in range',total?pct(cor,total):'—')}
+     ${kpi('Best day',bestI>=0?vals[bestI]+' reviews':'—', bestI>=0?days[bestI].date:'')}
+     ${kpi('Zero-review days',vals.filter(v=>v===0).length)}
+   </div>`;
+ }},
+ {id:'mastery',group:'Mastery',title:'Mastery funnel',render(d){
+   const {cards}=d; if(!cards.length) return emptyScope();
+   const counts={new:0,learning:0,review:0,mastered:0};
+   cards.forEach(c=>counts[statusOf(c)]++);
+   const repsBuckets=[['0',0],['1',1],['2',2],['3',3],['4',4],['5',5],['6+',6]];
+   const repsHist=repsBuckets.map(([lab,lo])=>({lab,n:cards.filter(c=>lo===6?c.state.reps>=6:c.state.reps===lo).length}));
+   const reviewed=cards.filter(c=>c.state.reps>0);
+   const intHist=[['1d',c=>c.state.interval===1],['2–3d',c=>c.state.interval>=2&&c.state.interval<=3],['4–7d',c=>c.state.interval>=4&&c.state.interval<=7],['8–14d',c=>c.state.interval>=8&&c.state.interval<=14],['15–20d',c=>c.state.interval>=15&&c.state.interval<=20],['21d+',c=>c.state.interval>=21]].map(([lab,f])=>({lab,n:reviewed.filter(f).length}));
+   const near=cards.filter(c=>c.state.reps>0&&c.state.interval>=14&&c.state.interval<21).sort((a,b)=>b.state.interval-a.state.interval).slice(0,8);
+   return `<div class="stackbar" role="img" aria-label="Status breakdown">
+     <span style="width:${pct(counts.new,cards.length).replace('%','')}%;background:#b7791f" title="New: ${counts.new}"></span>
+     <span style="width:${pct(counts.learning,cards.length).replace('%','')}%;background:var(--again)" title="Learning: ${counts.learning}"></span>
+     <span style="width:${pct(counts.review,cards.length).replace('%','')}%;background:var(--easy)" title="Review: ${counts.review}"></span>
+     <span style="width:${pct(counts.mastered,cards.length).replace('%','')}%;background:var(--good)" title="Mastered: ${counts.mastered}"></span></div>
+   <div class="stat-grid" style="margin-top:12px">
+     ${kpi('New',counts.new,pct(counts.new,cards.length))} ${kpi('Learning',counts.learning,pct(counts.learning,cards.length))}
+     ${kpi('In review',counts.review,pct(counts.review,cards.length))} ${kpi('Mastered',counts.mastered,pct(counts.mastered,cards.length))}
+   </div>
+   <p class="small" style="margin-top:14px"><b>Repetitions</b></p>
+   ${repsHist.map(h=>hbar(h.lab+' reps',h.n,Math.max(1,...repsHist.map(x=>x.n)),'var(--accent2)')).join('')}
+   <p class="small" style="margin-top:12px"><b>Current interval</b> <span class="muted">(reviewed cards)</span></p>
+   ${intHist.map(h=>hbar(h.lab,h.n,Math.max(1,...intHist.map(x=>x.n)),'var(--easy)')).join('')}
+   ${near.length?`<p class="small" style="margin-top:12px"><b>Near mastered</b> <span class="muted">(interval 14–20d; one Good ≈ ${ 'next interval = round(interval × ease)' })</span></p>${cardList(near,c=>` · interval ${c.state.interval}d · ease ${c.state.ease.toFixed(1)} · next Good ≈ ${Math.round(c.state.interval*c.state.ease)}d`)}`:''}`;
+ }},
+ {id:'difficulty',group:'Mastery',title:'Difficulty & lapses',render(d){
+   const {cards}=d; if(!cards.length) return emptyScope();
+   const reviewed=cards.filter(c=>c.state.reps>0);
+   const easeHist=[['< 1.8',c=>c.state.ease<1.8],['1.8–2.2',c=>c.state.ease>=1.8&&c.state.ease<=2.2],['2.3–2.7',c=>c.state.ease>=2.3&&c.state.ease<=2.7],['2.8–3.0',c=>c.state.ease>=2.8]].map(([lab,f])=>({lab,n:reviewed.filter(f).length}));
+   const lapsesTotal=cards.reduce((a,c)=>a+c.state.lapses,0);
+   const lapsed=cards.filter(c=>c.state.lapses>0);
+   const topLapses=cards.filter(c=>c.state.lapses>0).sort((a,b)=>b.state.lapses-a.state.lapses).slice(0,5);
+   const lowEase=reviewed.filter(c=>c.state.ease<2.0).sort((a,b)=>a.state.ease-b.state.ease).slice(0,8);
+   const fragile=reviewed.filter(c=>c.state.reps>=5&&c.state.interval<=3).sort((a,b)=>a.state.interval-b.state.interval).slice(0,8);
+   return `<div class="stat-grid">
+     ${kpi('Total lapses',lapsesTotal)} ${kpi('Cards ever lapsed',lapsed.length, pct(lapsed.length,cards.length)+' of cards')}
+     ${kpi('Avg ease (reviewed)',reviewed.length?avgOf(reviewed.map(c=>c.state.ease)).toFixed(2):'—')}
+     ${kpi('Low-ease cards',reviewed.filter(c=>c.state.ease<2.0).length,'ease < 2.0')}
+     ${kpi('Fragile',fragile.length,'≥5 reps but interval ≤ 3d')}
+   </div>
+   <p class="small" style="margin-top:14px"><b>Ease distribution</b> <span class="muted">(reviewed cards)</span></p>
+   ${easeHist.map(h=>hbar(h.lab,h.n,Math.max(1,...easeHist.map(x=>x.n)),'var(--hard)')).join('')}
+   ${topLapses.length?`<p class="small" style="margin-top:12px"><b>Most lapses</b></p>${cardList(topLapses,c=>` · ${c.state.lapses} lapses · ease ${c.state.ease.toFixed(1)}`)}`:''}
+   ${lowEase.length?`<p class="small" style="margin-top:12px"><b>Lowest ease</b></p>${cardList(lowEase,c=>` · ease ${c.state.ease.toFixed(1)} · ${c.state.reps} reps · ${c.state.lapses} lapses`)}`:''}
+   ${fragile.length?`<p class="small" style="margin-top:12px"><b>High reps, short interval</b></p>${cardList(fragile,c=>` · ${c.state.reps} reps · interval ${c.state.interval}d`)}`:''}`;
+ }},
+ {id:'decks',group:'Decks & content',title:'Per-deck health',render(d){
+   const decks=d.scope==='all'?state.decks:state.decks.filter(x=>x.id===d.scope);
+   if(!decks.length) return emptyScope();
+   const rows=decks.map(deck=>{
+     const cs=state.cards.filter(c=>c.deckId===deck.id);
+     const rev=cs.filter(c=>c.state.reps>0);
+     return {deck,cs,rev,due:cs.filter(isDue).length,overdue:cs.filter(c=>c.state.reps>0&&c.state.due<startOfToday()).length,
+       nw:cs.filter(c=>c.state.reps===0).length,mast:cs.filter(c=>c.state.interval>=21).length,
+       lapses:cs.reduce((a,c)=>a+c.state.lapses,0),
+       last:cs.filter(c=>c.state.lastReview).sort((a,b)=>b.state.lastReview-a.state.lastReview)[0]?.state.lastReview||null};
+   }).sort((a,b)=>b.due-a.due);
+   const largest=rows.sort((a,b)=>b.cs.length-a.cs.length)[0];
+   const best=rows.filter(r=>r.cs.length>=5).sort((a,b)=>(b.mast/b.cs.length)-(a.mast/a.cs.length))[0];
+   return `<table class="stat-table"><thead><tr><th>Deck</th><th>Cards</th><th>Due</th><th>Overdue</th><th>New</th><th>Mastered</th><th>Avg ease</th><th>Avg reps</th><th>Lapses</th><th>Last review</th></tr></thead>
+   <tbody>${rows.map(r=>`<tr><td><b>${escHtml(r.deck.name)}</b>${r.deck.archived?' <span class="badge">archived</span>':''}</td><td>${r.cs.length}</td><td>${r.due}</td><td>${r.overdue}</td><td>${r.nw}</td><td>${pct(r.mast,r.cs.length)} (${r.mast})</td><td>${r.rev.length?r.rev.map(c=>c.state.ease).reduce((a,b)=>a+b,0)/r.rev.length:'—'}</td><td>${r.cs.length?avgOf(r.cs.map(c=>c.state.reps)).toFixed(1):'—'}</td><td>${r.lapses}</td><td>${r.last?fmtDue(r.last):'—'}</td></tr>`).join('')}</tbody></table>
+   <p class="stat-note">Largest deck: ${largest?escHtml(largest.deck.name)+' ('+largest.cs.length+')':'—'} · Highest mastered share (≥5 cards): ${best?escHtml(best.deck.name)+' ('+pct(best.mast,best.cs.length)+')':'—'} · Most due: ${rows[0]?escHtml(rows[0].deck.name)+' ('+rows[0].due+')':'—'}.</p>`;
+ }},
+ {id:'hsk',group:'Mastery',title:'By HSK level',render(d){
+   const {cards}=d; if(!cards.length) return emptyScope();
+   const levels=[1,2,3,4,5,6,null].map(l=>{
+     const cs=cards.filter(c=>c.hsk===l);
+     const rev=cs.filter(c=>c.state.reps>0);
+     return {label:l===null?'Unrated':'HSK '+l,cs,rev,due:cs.filter(isDue).length,mast:cs.filter(c=>c.state.interval>=21).length,lapses:cs.reduce((a,c)=>a+c.state.lapses,0)};
+   });
+   return `<table class="stat-table"><thead><tr><th>Level</th><th>Cards</th><th>Due</th><th>Mastered</th><th>Reviewed</th><th>Avg ease</th><th>Avg reps</th><th>Lapses</th></tr></thead>
+   <tbody>${levels.map(l=>`<tr><td><b>${l.label}</b></td><td>${l.cs.length}</td><td>${l.due}</td><td>${pct(l.mast,l.cs.length)} (${l.mast})</td><td>${pct(l.rev.length,l.cs.length)}</td><td>${l.rev.length?avgOf(l.rev.map(c=>c.state.ease)).toFixed(2):'—'}</td><td>${l.cs.length?avgOf(l.cs.map(c=>c.state.reps)).toFixed(1):'—'}</td><td>${l.lapses}</td></tr>`).join('')}</tbody></table>
+   <p class="stat-note">${levels.filter(l=>l.label!=='Unrated').reduce((a,l)=>a+l.cs.length,0)} of ${cards.length} cards have an HSK level.</p>`;
+ }},
+ {id:'content',group:'Decks & content',title:'Content completeness',render(d){
+   const {cards}=d; if(!cards.length) return emptyScope();
+   const checks=[['Has pinyin',c=>!!c.pinyin],['Has example sentence',c=>!!c.exampleZh],['Has tags',c=>c.tags.length>0],['Has notes',c=>!!c.notes],['Simplified ≠ Traditional',c=>c.simplified!==c.traditional],['Has HSK level',c=>!!c.hsk]];
+   const noPy=cards.filter(c=>!c.pinyin).slice(0,8), noEx=cards.filter(c=>!c.exampleZh).slice(0,8);
+   const dupS=new Set(); const seen={}; cards.forEach(c=>{ if(seen[c.simplified]) dupS.add(c.simplified); seen[c.simplified]=1; });
+   const dupM=new Set(); const seenM={}; cards.forEach(c=>{ if(seenM[c.meaning]) dupM.add(c.meaning); seenM[c.meaning]=1; });
+   const longest=[...cards].sort((a,b)=>b.simplified.length-a.simplified.length).slice(0,3);
+   return `${checks.map(([lab,f])=>hbar(lab,cards.filter(f).length,cards.length,'var(--easy)',pct(cards.filter(f).length,cards.length))).join('')}
+   <div class="stat-grid" style="margin-top:14px">
+     ${kpi('Avg characters / card',avgOf(cards.map(c=>c.simplified.length)).toFixed(1))}
+     ${kpi('Single-character cards',cards.filter(c=>c.simplified.length===1).length, pct(cards.filter(c=>c.simplified.length===1).length,cards.length))}
+     ${kpi('Duplicate simplified',dupS.size, dupS.size?'examples: '+[...dupS].slice(0,3).join(', '):'none')}
+     ${kpi('Duplicate meanings',dupM.size, dupM.size?'examples: '+[...dupM].slice(0,3).join(', '):'none')}
+     ${kpi('Total tags used',cards.reduce((a,c)=>a+c.tags.length,0))}
+   </div>
+   ${longest.length?`<p class="small" style="margin-top:12px"><b>Longest entries</b></p>${cardList(longest,c=>` · ${c.simplified.length} chars`)}`:''}
+   ${noPy.length?`<p class="small" style="margin-top:12px"><b>Missing pinyin</b></p>${cardList(noPy)}`:''}
+   ${noEx.length?`<p class="small" style="margin-top:12px"><b>Missing example sentence</b></p>${cardList(noEx)}`:''}`;
+ }},
+ {id:'language',group:'Decks & content',title:'Language insights',render(d){
+   const {cards}=d; if(!cards.length) return emptyScope();
+   const freq={}; cards.forEach(c=>[...c.simplified].forEach(ch=>freq[ch]=(freq[ch]||0)+1));
+   const topChars=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,12);
+   const tones={'ā':1,'á':2,'ǎ':3,'à':4,'ē':1,'é':2,'ě':3,'è':4,'ī':1,'í':2,'ǐ':3,'ì':4,'ō':1,'ó':2,'ǒ':3,'ò':4,'ū':1,'ú':2,'ǔ':3,'ù':4,'ǖ':1,'ǘ':2,'ǚ':3,'Ǜ':4};
+   const toneCounts=[0,0,0,0,0]; let syllables=0;
+   cards.forEach(c=>{ (c.pinyin||'').split(/\s+/).filter(Boolean).forEach(sy=>{ syllables++; let t=5; [...sy].find(ch=>{ if(tones[ch]){ t=tones[ch]; return true; } return false; }); toneCounts[t-1]++; }); });
+   const tagFreq={}; cards.forEach(c=>c.tags.forEach(t=>tagFreq[t]=(tagFreq[t]||0)+1));
+   const topTags=Object.entries(tagFreq).sort((a,b)=>b[1]-a[1]).slice(0,8);
+   return `<p class="small"><b>Most frequent characters</b> <span class="muted">(${Object.keys(freq).length} distinct characters)</span></p>
+   ${topChars.map(([ch,n])=>hbar(ch,n,topChars[0][1],'var(--accent2)')).join('')}
+   <p class="small" style="margin-top:14px"><b>Pinyin tones</b> <span class="muted">(${syllables} syllables)</span></p>
+   ${['Tone 1','Tone 2','Tone 3','Tone 4','Neutral'].map((lab,i)=>hbar(lab,toneCounts[i],Math.max(1,...toneCounts),'var(--easy)', toneCounts[i]+' ('+pct(toneCounts[i],syllables)+')')).join('')}
+   <div class="stat-grid" style="margin-top:14px">
+     ${kpi('Avg syllables / card',syllables?avgOf(cards.filter(c=>c.pinyin).map(c=>c.pinyin.split(/\s+/).filter(Boolean).length)).toFixed(1):'—')}
+     ${kpi('Cards with pinyin',cards.filter(c=>c.pinyin).length, pct(cards.filter(c=>c.pinyin).length,cards.length))}
+     ${kpi('Cards with tone marks',cards.filter(c=>/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǛ]/.test(c.pinyin||'')).length)}
+   </div>
+   ${topTags.length?`<p class="small" style="margin-top:12px"><b>Most used tags</b></p>${topTags.map(([t,n])=>hbar(escHtml(t),n,topTags[0][1],'var(--hard)')).join('')}`:''}`;
+ }},
+ {id:'sessions',group:'Performance',title:'Sessions',render(d){
+   const sess=state.sessions;
+   if(!sess.length) return `<div class="stat-grid">${kpi('Current session',state.session.done+' / '+state.session.total, state.session.total?pct(state.session.correct,state.session.total)+' not Again':'no queue yet')}</div>
+     <p class="stat-note">Completed sessions are recorded from now on (one entry per finished queue). Earlier sessions were not stored, so no history can be shown for them.</p>`;
+   const last12=[...sess].slice(-12).reverse();
+   return `<div class="stat-grid">
+     ${kpi('Sessions recorded',sess.length)}
+     ${kpi('Avg session size',avgOf(sess.map(s=>s.total)).toFixed(1))}
+     ${kpi('Avg accuracy',pct(sess.reduce((a,s)=>a+s.correct,0),sess.reduce((a,s)=>a+s.total,0)),'not Again')}
+     ${kpi('Largest session',Math.max(...sess.map(s=>s.total))+' cards')}
+     ${kpi('Best session',Math.max(...sess.map(s=>s.correct))+' not Again')}
+     ${kpi('Current session',state.session.done+' / '+state.session.total)}
+   </div>
+   <table class="stat-table" style="margin-top:12px"><thead><tr><th>Date</th><th>Reviewed</th><th>Not Again</th><th>Accuracy</th></tr></thead>
+   <tbody>${last12.map(s=>`<tr><td>${s.date}</td><td>${s.done} / ${s.total}</td><td>${s.correct}</td><td>${pct(s.correct,s.total)}</td></tr>`).join('')}</tbody></table>`;
+ }},
+ {id:'growth',group:'Decks & content',title:'Collection growth',render(d){
+   const {cards}=d; if(!cards.length) return emptyScope();
+   const added7=cards.filter(c=>daysDiff(new Date(c.createdAt),new Date())<=7).length;
+   const added30=cards.filter(c=>daysDiff(new Date(c.createdAt),new Date())<=30).length;
+   const oldest=[...cards].sort((a,b)=>a.createdAt-b.createdAt)[0];
+   const dayCounts={}; cards.forEach(c=>{ const k=dayKey(new Date(c.createdAt)); dayCounts[k]=(dayCounts[k]||0)+1; });
+   const topDay=Object.entries(dayCounts).sort((a,b)=>b[1]-a[1])[0];
+   const months={}; for(let i=5;i>=0;i--){ const dt=new Date(); dt.setDate(1); dt.setMonth(dt.getMonth()-i); const key=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0'); months[key]=cards.filter(c=>dayKey(new Date(c.createdAt)).slice(0,7)===key).length; }
+   return `<div class="stat-grid">
+     ${kpi('Added last 7 days',added7)} ${kpi('Added last 30 days',added30)}
+     ${kpi('Oldest card',oldest?escHtml(oldest.simplified):'—', oldest?daysDiff(new Date(),new Date(oldest.createdAt))+' days old':'')}
+     ${kpi('Cards per creation day (max)',topDay?topDay[1]:'—', topDay?topDay[0]:'')}
+   </div>
+   <table class="stat-table" style="margin-top:12px"><thead><tr><th>Month</th><th>Cards added</th></tr></thead>
+   <tbody>${Object.entries(months).map(([k,n])=>`<tr><td>${k}</td><td>${n}</td></tr>`).join('')}</tbody></table>
+   ${topDay&&topDay[1]>=cards.length/2?`<p class="stat-note">${topDay[1]} of ${cards.length} cards share one creation day (${topDay[0]}) — likely a seed/import batch, so monthly growth for that batch is not meaningful.</p>`:''}`;
+ }},
+ {id:'attention',group:'Action',title:'Needs attention',render(d){
+   const {cards}=d; if(!cards.length) return emptyScope();
+   const today=startOfToday();
+   const overdue7=cards.filter(c=>c.state.reps>0&&daysDiff(today,new Date(c.state.due))>7).sort((a,b)=>a.state.due-b.state.due).slice(0,5);
+   const lapsy=cards.filter(c=>c.state.lapses>=3).sort((a,b)=>b.state.lapses-a.state.lapses).slice(0,5);
+   const lowEase=cards.filter(c=>c.state.reps>0&&c.state.ease<=1.5).sort((a,b)=>a.state.ease-b.state.ease).slice(0,5);
+   const never=cards.filter(c=>!c.state.lastReview).sort((a,b)=>a.createdAt-b.createdAt).slice(0,5);
+   const dueToday=cards.filter(c=>c.state.reps>0&&dayKey(new Date(c.state.due))===dayKey(new Date())).sort((a,b)=>a.state.due-b.state.due).slice(0,5);
+   const group=(title,list,extra)=>list.length?`<p class="small" style="margin-top:12px"><b>${title}</b></p>${cardList(list,extra)}`:'';
+   return group('Overdue by > 7 days',overdue7,c=>` · due ${fmtDue(c.state.due)}`)+group('3+ lapses',lapsy,c=>` · ${c.state.lapses} lapses`)+group('Ease ≤ 1.5',lowEase,c=>` · ease ${c.state.ease.toFixed(1)}`)+group('Never reviewed (oldest first)',never)+group('Due today',dueToday)
+     || '<p class="muted">Nothing flagged — no overdue, lapse-heavy, low-ease, unreviewed or due-today cards in this scope.</p>';
+ }},
+ {id:'forecasts',group:'Action',title:'Mastery forecast',render(d){
+   const {cards}=d; if(!cards.length) return emptyScope();
+   const inReview=cards.filter(c=>c.state.reps>0&&c.state.interval<21);
+   const crosses=inReview.filter(c=>Math.round(c.state.interval*c.state.ease)>=21).length;
+   const dueIn=(n)=>cards.filter(c=>c.state.reps>0&&c.state.due<=new Date(Date.now()+n*86400000)).length;
+   const newCount=cards.filter(c=>c.state.reps===0).length;
+   const daysAtCap=state.settings.newPerDay?Math.ceil(newCount/state.settings.newPerDay):'—';
+   return `<div class="stat-grid">
+     ${kpi('In review (<21d)',inReview.length)}
+     ${kpi('Master in one Good',crosses, 'next interval ≥ 21d')}
+     ${kpi('Need ≥ 2 more reviews',inReview.length-crosses)}
+     ${kpi('Due within 7 days',dueIn(7), 'incl. overdue')}
+     ${kpi('Due within 30 days',dueIn(30), 'incl. overdue')}
+     ${kpi('New cards left',newCount, '≈ '+daysAtCap+' days at '+state.settings.newPerDay+'/day')}
+     ${kpi('Est. queue, next 7d',dueIn(7)+Math.min(newCount,state.settings.newPerDay*7), 'due + new cap')}
+   </div>
+   <p class="stat-note">Estimates assume a Good grade (next interval ≈ round(current interval × ease)) and the current new-per-day cap. Hard / Again reviews will change the picture.</p>`;
+ }},
+];
+
+let statsWired=false;
+function wireStatsControls(){
+  if(statsWired) return; statsWired=true;
+  document.getElementById('statsScope').addEventListener('change',e=>{ state.settings.statsScope=e.target.value; save(); renderStats(); });
+  document.getElementById('statsRange').addEventListener('change',e=>{ state.settings.statsRange=parseInt(e.target.value)||14; save(); renderStats(); });
+  document.getElementById('statsShowAll').addEventListener('click',()=>{ state.settings.statsPanels=null; save(); renderStats(); });
+  document.getElementById('statsEssentials').addEventListener('click',()=>{ state.settings.statsPanels=['overview','due','retention','habits','decks','attention']; save(); renderStats(); });
+  document.getElementById('statsHideAll').addEventListener('click',()=>{ state.settings.statsPanels=[]; save(); renderStats(); });
+}
 function renderStats(){
-  const total=state.cards.length, due=state.cards.filter(isDue).length, nw=state.cards.filter(c=>c.state.reps===0).length;
-  const mastered=state.cards.filter(c=>c.state.interval>=21).length;
-  const reviews=state.log.reduce((a,x)=>a+x.reviews,0), correct=state.log.reduce((a,x)=>a+x.correct,0);
-  const retention=reviews?Math.round(correct/reviews*100):'—';
-  const days=[...new Set(state.log.filter(x=>x.reviews>0).map(x=>x.date))].sort().reverse();
-  let streak=0; for(let i=0;i<days.length;i++){ const d=new Date(); d.setDate(d.getDate()-i); if(days.includes(d.toISOString().slice(0,10))) streak++; else break; }
-  document.getElementById('statCards').innerHTML=[
-    ['Total cards',total],['Due now',due],['New',nw],['Mastered (≥21d)',mastered],
-    ['Reviews',reviews],['Retention',retention=== '—'?'—':retention+'%'],['Day streak',streak]
-  ].map(([k,v])=>`<div class="cardbox"><h2>${k}</h2><div class="big">${v}</div></div>`).join('');
-  const last14=[]; for(let i=13;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); last14.push({date:d.toISOString().slice(0,10),label:d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}); }
-  const max=Math.max(1,...last14.map(d=>(state.log.find(x=>x.date===d.date)||{reviews:0}).reviews));
-  document.getElementById('chart').innerHTML=last14.map(d=>`<div class="bar" title="${d.date}: ${(state.log.find(x=>x.date===d.date)||{reviews:0}).reviews} reviews" style="height:${Math.max(4,((state.log.find(x=>x.date===d.date)||{reviews:0}).reviews/max)*100)}px"></div>`).join('');
-  document.getElementById('chartLabels').textContent=last14.map(d=>d.label).join(' · ');
-  document.getElementById('deckStats').innerHTML=state.decks.map(d=>{
-    const cs=state.cards.filter(c=>c.deckId===d.id);
-    return `<div class="flex" style="justify-content:space-between;border-bottom:1px solid var(--border);padding:8px 0"><b>${d.name}</b><span class="muted small">${cs.length} cards · ${cs.filter(isDue).length} due · ${cs.filter(c=>c.state.interval>=21).length} mastered</span></div>`;
-  }).join('');
+  wireStatsControls();
+  let scope=state.settings.statsScope||'all';
+  if(scope!=='all'&&!state.decks.some(x=>x.id===scope)) scope='all';
+  state.settings.statsScope=scope;
+  const cards=scope==='all'?state.cards:state.cards.filter(c=>c.deckId===scope);
+  const range=state.settings.statsRange||14;
+  const days=[];
+  if(range===0){
+    const first=[...state.log].filter(x=>x.reviews>0).map(x=>x.date).sort()[0];
+    const start=first?new Date(first+'T12:00:00'):dayAgo(29);
+    const n=Math.max(1,Math.round((new Date()-start)/86400000)+1);
+    for(let i=n-1;i>=0;i--){ const dt=dayAgo(i); days.push({date:dayKey(dt),label:dt.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}); }
+  } else {
+    for(let i=range-1;i>=0;i--){ const dt=dayAgo(i); days.push({date:dayKey(dt),label:dt.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}); }
+  }
+  const logByDate=new Map(state.log.map(e=>[e.date,e]));
+  const scopeEl=document.getElementById('statsScope');
+  const opts=[`<option value="all"${scope==='all'?' selected':''}>All decks</option>`].concat(state.decks.map(deck=>`<option value="${deck.id}"${scope===deck.id?' selected':''}>${escHtml(deck.name)}${deck.archived?' (archived)':''}</option>`));
+  if(scopeEl.innerHTML!==opts.join('')) scopeEl.innerHTML=opts.join('');
+  const rangeEl=document.getElementById('statsRange');
+  if(rangeEl.value!==String(range)) rangeEl.value=String(range);
+  const visible=state.settings.statsPanels===null?STAT_PANELS.map(p=>p.id):state.settings.statsPanels;
+  const picker=document.getElementById('statsPicker');
+  const groups=[...new Set(STAT_PANELS.map(p=>p.group))];
+  picker.innerHTML=groups.map(g=>`<div><h3>${g}</h3>${STAT_PANELS.filter(p=>p.group===g).map(p=>`<label><input type="checkbox" data-stat-panel="${p.id}" ${visible.includes(p.id)?'checked':''}> ${p.title}</label>`).join('')}</div>`).join('');
+  picker.querySelectorAll('[data-stat-panel]').forEach(cb=>cb.addEventListener('change',()=>{
+    const on=[...picker.querySelectorAll('[data-stat-panel]:checked')].map(x=>x.dataset.statPanel);
+    state.settings.statsPanels=on; save(); renderStats();
+  }));
+  const d={cards,scope,range,days,logByDate};
+  document.getElementById('statsPanels').innerHTML=STAT_PANELS.filter(p=>visible.includes(p.id))
+    .map(p=>`<div class="cardbox"><h2>${p.title}</h2>${p.render(d)}</div>`).join('')
+    || '<div class="cardbox"><h2>No panels selected</h2><p class="muted">Tick a panel above (or use “Show all”) to see stats.</p></div>';
 }
 
 // ---------- Import / Export ----------
 function download(name,content,type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),500); }
-function toCSV(){ const esc=v=>`"${String(v||'').replaceAll('"','""')}"`;
-  return ['simplified,traditional,pinyin,meaning,deck,hsk,tags,example_zh,example_en,notes']
-    .concat(state.cards.map(c=>[c.simplified,c.traditional,c.pinyin,c.meaning,deckName(c.deckId),c.hsk||'',c.tags.join(' '),c.exampleZh,c.exampleEn,c.notes].map(esc).join(','))).join('\n'); }
-document.getElementById('exportJson').addEventListener('click',()=>download('chinese-flashcards.json',JSON.stringify({decks:state.decks,cards:state.cards},null,2),'application/json'));
-document.getElementById('exportCsv').addEventListener('click',()=>download('chinese-flashcards.csv',toCSV(),'text/csv'));
+// Export: deck selection, combined vs per-deck files, column / progress options.
+let exportDeckSel=null; // null = all decks selected
+function radioVal(name){ const el=document.querySelector(`input[name="${name}"]:checked`); return el?el.value:null; }
+function renderExportDeckPicker(){
+  const el=document.getElementById('exportDeckList'); if(!el) return;
+  const sel=exportDeckSel ?? state.decks.map(d=>d.id);
+  el.innerHTML=state.decks.length ? state.decks.map(d=>{
+    const n=state.cards.filter(c=>c.deckId===d.id).length;
+    return `<label><input type="checkbox" data-export-deck="${d.id}" style="width:auto" ${sel.includes(d.id)?'checked':''}> ${escHtml(d.name)}${d.archived?' <span class="muted">(archived)</span>':''} <span class="muted small">${n} card(s)</span></label>`;
+  }).join('') : '<span class="muted small">No decks yet.</span>';
+  el.querySelectorAll('[data-export-deck]').forEach(cb=>cb.addEventListener('change',()=>{
+    exportDeckSel=[...el.querySelectorAll('[data-export-deck]:checked')].map(x=>x.dataset.exportDeck);
+  }));
+}
+function selectedExportDecks(){ return state.decks.filter(d=>exportDeckSel===null || exportDeckSel.includes(d.id)); }
+function slugifyDeck(d){ const s=(d.name||d.id).trim().replace(/[^\w\u4e00-\u9fff\u3040-\u30ff-]/g,'-').replace(/^-+|-+$/g,''); return s||d.id; }
+function exportColumns(){
+  const order=['simplified','traditional','pinyin','meaning','deck','hsk','tags','example_zh','example_en','notes'];
+  const on=new Set([...document.querySelectorAll('[data-export-col]:checked')].map(x=>x.dataset.exportCol));
+  return order.filter(k=>['simplified','meaning','deck'].includes(k)||on.has(k));
+}
+function cardRowValues(c,cols){
+  const vals={simplified:c.simplified,traditional:c.traditional,pinyin:c.pinyin||'',meaning:c.meaning,deck:deckName(c.deckId),hsk:c.hsk||'',tags:c.tags.join(' '),example_zh:c.exampleZh||'',example_en:c.exampleEn||'',notes:c.notes||''};
+  return cols.map(k=>vals[k]);
+}
+function toCSV(cards,cols){ const esc=v=>`"${String(v||'').replaceAll('"','""')}"`;
+  return [cols.join(',')].concat(cards.map(c=>cardRowValues(c,cols).map(esc).join(','))).join('\n'); }
+function exportJSONPayload(decks,cards){
+  const progress=document.getElementById('exportProgress')?.checked ?? true;
+  const meta=document.getElementById('exportDeckMeta')?.checked ?? true;
+  return {
+    decks: meta ? decks.map(d=>({id:d.id,name:d.name,desc:d.desc||'',archived:!!d.archived})) : [],
+    cards: cards.map(c=>{ if(progress) return c; const {state, ...rest}=c; return {...rest, deck:deckName(c.deckId)}; }),
+  };
+}
+function doExport(kind){
+  const msg=document.getElementById('exportMsg');
+  const decks=selectedExportDecks();
+  if(!decks.length){ msg.textContent='Select at least one deck to export.'; return; }
+  const all=decks.length===state.decks.length;
+  const mode=radioVal('exportMode')||'combined';
+  const cols=exportColumns();
+  const cardsFor=d=>state.cards.filter(c=>c.deckId===d.id);
+  const nameFor=(d)=>`${slugifyDeck(d)}.${kind==='xlsx'?'xlsx':kind}`;
+  const combinedName=`${all?'chinese-flashcards':'chinese-flashcards-selected'}.${kind==='xlsx'?'xlsx':kind}`;
+  const write=(deck,cards)=>{
+    if(kind==='json') download(nameFor(deck)||combinedName, JSON.stringify(exportJSONPayload(deck?[deck]:decks, cards),null,2),'application/json');
+    else if(kind==='csv') download(nameFor(deck)||combinedName, toCSV(cards,cols),'text/csv');
+    else downloadBlob(nameFor(deck)||combinedName, buildXLSX(toXLSXRows(cards,cols)));
+  };
+  if(mode==='separate'){
+    decks.forEach(d=>write(d,cardsFor(d)));
+    msg.textContent=`Downloaded ${decks.length} file(s) — one per deck.`;
+  } else {
+    const allCards=decks.flatMap(cardsFor);
+    if(kind==='json') download(combinedName, JSON.stringify(exportJSONPayload(decks,allCards),null,2),'application/json');
+    else if(kind==='csv') download(combinedName, toCSV(allCards,cols),'text/csv');
+    else downloadBlob(combinedName, buildXLSX(toXLSXRows(allCards,cols)));
+    msg.textContent=`Exported ${allCards.length} card(s) from ${decks.length} deck(s) as one file.`;
+  }
+}
+document.getElementById('exportJson').addEventListener('click',()=>doExport('json'));
+document.getElementById('exportCsv').addEventListener('click',()=>doExport('csv'));
+document.getElementById('exportSelectAll').addEventListener('click',()=>{ exportDeckSel=null; renderExportDeckPicker(); });
+document.getElementById('exportSelectNone').addEventListener('click',()=>{ exportDeckSel=[]; renderExportDeckPicker(); });
 document.getElementById('sampleCsv').addEventListener('click',()=>download('sample.csv','simplified,traditional,pinyin,meaning,deck,hsk,tags,example_zh,example_en,notes\n你好,你好,nǐ hǎo,hello,HSK 1,1,greeting,你好吗？,How are you?,\n谢谢,謝謝,xièxie,thank you,Common phrases,1,greeting,谢谢你！,Thank you!,','text/csv'));
-function importCards(list,msgEl){
-  let added=0, skipped=0;
+// Import: preview decks in the file, then import only the selected ones.
+let pendingImport=null; // {format, list, decksMeta}
+function renderImportDestSelect(){
+  const el=document.getElementById('importDestDeck'); if(!el) return;
+  const prev=el.value;
+  const act=activeDecks();
+  el.innerHTML=act.map(d=>`<option value="${d.id}">${escHtml(d.name)}</option>`).join('') || '<option value="">(no active decks)</option>';
+  el.value=act.some(d=>d.id===prev)?prev:(act[0]?.id||'');
+}
+function getImportOptions(){
+  return {
+    dest: radioVal('importDest')||'file',
+    destDeckId: document.getElementById('importDestDeck')?.value || '',
+    newDeckName: document.getElementById('importNewDeckName')?.value?.trim() || '',
+    createDecks: document.getElementById('importCreateDecks')?.checked ?? true,
+    onDuplicate: radioVal('importDup')||'skip',
+    preserveState: document.getElementById('importPreserveState')?.checked ?? true,
+  };
+}
+function importGroupKey(raw,decksMeta){
+  if(raw.deck && String(raw.deck).trim()) return String(raw.deck).trim();
+  if(raw.deckId){
+    const d=(decksMeta||[]).find(x=>x.id===raw.deckId) || state.decks.find(x=>x.id===raw.deckId);
+    return d ? d.name : raw.deckId;
+  }
+  return '(no deck)';
+}
+function renderImportPreview(format,list,decksMeta,msgEl){
+  const el=document.getElementById(format+'Preview');
+  const groups=new Map();
+  list.forEach(raw=>{ const k=importGroupKey(raw,decksMeta); groups.set(k,(groups.get(k)||0)+1); });
+  el.innerHTML = groups.size ?
+    `<h3>Decks in this file — import selected (${list.length} card(s))</h3>
+     <div class="deck-pick">${[...groups.entries()].map(([k,n])=>`<label><input type="checkbox" data-import-group="${escHtml(k)}" style="width:auto" checked> ${escHtml(k)} <span class="muted small">${n} card(s)</span></label>`).join('')}</div>
+     <div class="flex"><button class="secondary" data-preview-all>Select all</button><button class="secondary" data-preview-none>Select none</button></div>`
+    : '<h3>No cards found in this file.</h3>';
+  el.querySelector('[data-preview-all]')?.addEventListener('click',()=>el.querySelectorAll('[data-import-group]').forEach(cb=>cb.checked=true));
+  el.querySelector('[data-preview-none]')?.addEventListener('click',()=>el.querySelectorAll('[data-import-group]').forEach(cb=>cb.checked=false));
+  msgEl.textContent=`Preview: ${list.length} card(s) in ${groups.size} deck(s). Tick the decks to import, then “Import selected decks”.`;
+}
+function importCards(list,msgEl,opts,decksMeta){
+  opts=opts||getImportOptions();
+  let added=0, updated=0, skipped=0;
+  const freshState=()=>({reps:0,ease:2.5,interval:0,due:Date.now(),lastReview:null,lapses:0});
+  if(opts.dest==='file' && opts.createDecks && decksMeta){
+    const refIds=new Set(list.map(r=>r.deckId).filter(Boolean));
+    const refNames=new Set(list.map(r=>String(r.deck||'').trim().toLowerCase()).filter(Boolean));
+    decksMeta.forEach(d=>{
+      if(!state.decks.some(x=>x.id===d.id) && (refIds.has(d.id) || refNames.has(String(d.name||'').trim().toLowerCase())))
+        state.decks.push({id:d.id,name:d.name,desc:d.desc||'',archived:!!d.archived});
+    });
+  }
+  let newDeckId=null, newDeckNameUsed='';
   list.forEach(raw=>{
     if(!raw.simplified||!raw.meaning){ skipped++; return; }
-    let deckId=state.decks.find(d=>d.name.toLowerCase()===(raw.deck||'').toLowerCase())?.id;
-    if(!deckId && raw.deck && String(raw.deck).trim()){ deckId=uid(); state.decks.push({id:deckId,name:String(raw.deck).trim(),desc:'Imported',archived:false}); }
+    let deckId=null;
+    if(opts.dest==='new'){
+      // Create the new deck lazily on the first valid card, so an all-skipped
+      // import leaves no empty deck behind. A name matching an active deck
+      // reuses that deck instead of creating a duplicate-named one.
+      if(!newDeckId){
+        newDeckNameUsed=(opts.newDeckName||'Imported').trim()||'Imported';
+        const match=state.decks.find(d=>!d.archived && d.name.toLowerCase()===newDeckNameUsed.toLowerCase());
+        newDeckId=match?match.id:uid();
+        if(!match) state.decks.push({id:newDeckId,name:newDeckNameUsed,desc:'Imported',archived:false});
+      }
+      deckId=newDeckId;
+    } else if(opts.dest==='existing'){
+      deckId=opts.destDeckId && state.decks.some(d=>d.id===opts.destDeckId) ? opts.destDeckId : null;
+    } else {
+      deckId=raw.deckId && state.decks.find(d=>d.id===raw.deckId)?.id
+        || state.decks.find(d=>d.name.toLowerCase()===(raw.deck||'').toLowerCase())?.id;
+      if(!deckId && opts.createDecks && raw.deck && String(raw.deck).trim()){
+        deckId=uid(); state.decks.push({id:deckId,name:String(raw.deck).trim(),desc:'Imported',archived:false});
+      }
+    }
     if(!deckId) deckId=activeDecks()[0]?.id;
     if(!deckId){ skipped++; return; }
-    const dup=state.cards.some(c=>c.simplified===raw.simplified && c.deckId===deckId && c.meaning===raw.meaning);
-    if(dup){ skipped++; return; }
-    state.cards.push({id:raw.id||uid(), deckId, simplified:raw.simplified, traditional:raw.traditional||raw.simplified,
-      pinyin:raw.pinyin||'', meaning:raw.meaning, hsk:parseInt(raw.hsk)||null,
+    const existing=state.cards.find(c=>c.deckId===deckId && ((raw.id && c.id===raw.id) || c.simplified===raw.simplified));
+    if(existing && opts.onDuplicate==='skip'){ skipped++; return; }
+    if(existing && opts.onDuplicate==='update'){
+      Object.assign(existing,{
+        simplified:raw.simplified, traditional:raw.traditional||raw.simplified, pinyin:raw.pinyin||'',
+        meaning:raw.meaning, hsk:parseInt(raw.hsk)||null,
+        tags:Array.isArray(raw.tags)?raw.tags:(typeof raw.tags==='string'?raw.tags.split(/[,\s]+/).filter(Boolean):[]),
+        exampleZh:raw.example_zh||raw.exampleZh||'', exampleEn:raw.example_en||raw.exampleEn||'', notes:raw.notes||'',
+      });
+      if(opts.preserveState && raw.state) existing.state=raw.state;
+      updated++; return;
+    }
+    state.cards.push({id:(raw.id && !state.cards.some(c=>c.id===raw.id))?raw.id:uid(), deckId,
+      simplified:raw.simplified, traditional:raw.traditional||raw.simplified, pinyin:raw.pinyin||'',
+      meaning:raw.meaning, hsk:parseInt(raw.hsk)||null,
       tags:Array.isArray(raw.tags)?raw.tags:(typeof raw.tags==='string'?raw.tags.split(/[,\s]+/).filter(Boolean):[]),
       exampleZh:raw.example_zh||raw.exampleZh||'', exampleEn:raw.example_en||raw.exampleEn||'', notes:raw.notes||'',
-      createdAt:Date.now(), state:raw.state||{reps:0,ease:2.5,interval:0,due:Date.now(),lastReview:null,lapses:0}});
+      createdAt:raw.createdAt||Date.now(), state:(opts.preserveState && raw.state)?raw.state:freshState()});
     added++;
   });
-  save(); fillDeckSelects(); buildQueue(); renderBrowse();
-  msgEl.textContent=`Imported ${added} card(s), skipped ${skipped}.`;
+  save(); fillDeckSelects(); renderExportDeckPicker(); renderImportDestSelect(); buildQueue(); renderBrowse();
+  msgEl.textContent=`Imported ${added} card(s), updated ${updated}, skipped ${skipped}.${newDeckNameUsed?` Into deck “${newDeckNameUsed}”.`:''}`;
 }
-document.getElementById('importJson').addEventListener('click',()=>{
-  try{ const data=JSON.parse(document.getElementById('jsonInput').value); const list=Array.isArray(data)?data:(data.cards||[]);
-    if(data.decks && !Array.isArray(data)) data.decks.forEach(d=>{ if(!state.decks.some(x=>x.id===d.id)) state.decks.push(d); });
-    importCards(list,document.getElementById('jsonMsg')); }catch(e){ document.getElementById('jsonMsg').textContent='Invalid JSON: '+e.message; }
+function importSelected(format){
+  const msgEl=document.getElementById(format+'Msg');
+  if(!pendingImport || pendingImport.format!==format){ msgEl.textContent='Preview first, then import the selected decks.'; return; }
+  const sel=[...document.getElementById(format+'Preview').querySelectorAll('[data-import-group]:checked')].map(x=>x.dataset.importGroup);
+  if(!sel.length){ msgEl.textContent='Select at least one deck in the preview.'; return; }
+  const list=pendingImport.list.filter(raw=>sel.includes(importGroupKey(raw,pendingImport.decksMeta)));
+  importCards(list,msgEl,getImportOptions(),pendingImport.decksMeta);
+}
+document.getElementById('previewJson').addEventListener('click',()=>{
+  try{ const data=JSON.parse(document.getElementById('jsonInput').value);
+    const list=Array.isArray(data)?data:(data.cards||[]);
+    const decksMeta=Array.isArray(data)?[]:(data.decks||[]);
+    if(!list.length){ document.getElementById('jsonMsg').textContent='No cards found. Expected an array of cards or an object with a “cards” array.'; return; }
+    pendingImport={format:'json',list,decksMeta};
+    renderImportPreview('json',list,decksMeta,document.getElementById('jsonMsg'));
+  }catch(e){ document.getElementById('jsonMsg').textContent='Invalid JSON: '+e.message; }
 });
+document.getElementById('importJson').addEventListener('click',()=>importSelected('json'));
 function parseCSV(text){
   const rows=[]; let row=[], cur='', inQ=false;
   for(let i=0;i<text.length;i++){ const ch=text[i];
@@ -771,16 +1453,24 @@ function parseCSV(text){
   const head=rows[0].map(h=>h.trim().toLowerCase());
   return rows.slice(1).filter(r=>r.some(v=>v.trim())).map(r=>Object.fromEntries(head.map((h,i)=>[h,r[i]||''])));
 }
-document.getElementById('importCsv').addEventListener('click',()=>{
-  const txt=document.getElementById('csvInput').value; if(!txt.trim()){ document.getElementById('csvMsg').textContent='Paste CSV first.'; return; }
-  importCards(parseCSV(txt),document.getElementById('csvMsg'));
+document.getElementById('previewCsv').addEventListener('click',()=>{
+  const txt=document.getElementById('csvInput').value;
+  if(!txt.trim()){ document.getElementById('csvMsg').textContent='Paste CSV first.'; return; }
+  const list=parseCSV(txt);
+  if(!list.length){ document.getElementById('csvMsg').textContent='No cards found in this CSV.'; return; }
+  pendingImport={format:'csv',list,decksMeta:[]};
+  renderImportPreview('csv',list,[],document.getElementById('csvMsg'));
 });
+document.getElementById('importCsv').addEventListener('click',()=>importSelected('csv'));
 [['jsonFile','jsonInput'],['csvFile','csvInput']].forEach(([fileId,inputId])=>{
   document.getElementById(fileId).addEventListener('change',e=>{
-    const f=e.target.files[0]; if(!f) return; const r=new FileReader();
+    const f=e.target.files[0]; if(!f) return;
+    if(pendingImport && pendingImport.format===fileId.replace('File','').toLowerCase()){ pendingImport=null; document.getElementById(fileId.replace('File','').toLowerCase()+'Preview').innerHTML=''; }
+    const r=new FileReader();
     r.onload=()=>document.getElementById(inputId).value=r.result; r.readAsText(f);
   });
 });
+document.getElementById('xlsxFile').addEventListener('change',()=>{ if(pendingImport?.format==='xlsx'){ pendingImport=null; document.getElementById('xlsxPreview').innerHTML=''; } });
 // ---------- Excel (.xlsx): minimal ZIP/XML reader + writer, no dependencies ----------
 function xmlEscape(v){ return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function crc32(data){ let table=[]; for(let i=0;i<256;i++){ let c=i; for(let k=0;k<8;k++) c=c&1?(0xEDB88320^(c>>>1)):(c>>>1); table[i]=c>>>0; } let crc=0xFFFFFFFF; for(let i=0;i<data.length;i++) crc=table[(crc^data[i])&0xFF]^(crc>>>8); return (crc^0xFFFFFFFF)>>>0; }
@@ -813,12 +1503,11 @@ function buildXLSX(rows){
     ['xl/worksheets/sheet1.xml',sheetXml],
   ]);
 }
-function toXLSXRows(){
-  return [['simplified','traditional','pinyin','meaning','deck','hsk','tags','example_zh','example_en','notes']]
-    .concat(state.cards.map(c=>[c.simplified,c.traditional,c.pinyin||'',c.meaning,deckName(c.deckId),c.hsk||'',c.tags.join(' '),c.exampleZh||'',c.exampleEn||'',c.notes||'']));
+function toXLSXRows(cards,cols){
+  return [cols].concat(cards.map(c=>cardRowValues(c,cols)));
 }
 function downloadBlob(name,blob){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),500); }
-document.getElementById('exportXlsx').addEventListener('click',()=>downloadBlob('chinese-flashcards.xlsx',buildXLSX(toXLSXRows())));
+document.getElementById('exportXlsx').addEventListener('click',()=>doExport('xlsx'));
 document.getElementById('sampleXlsx').addEventListener('click',()=>downloadBlob('sample.xlsx',buildXLSX([
   ['simplified','traditional','pinyin','meaning','deck','hsk','tags','example_zh','example_en','notes'],
   ['你好','你好','nǐ hǎo','hello','HSK 1',1,'greeting','你好吗？','How are you?',''],
@@ -895,21 +1584,22 @@ async function parseXLSX(buffer){
   if(!sheetNames.length) throw new Error('No worksheet found in this .xlsx file');
   return rowsToCards(parseSheetXML(new TextDecoder().decode(entries[sheetNames[0]]),shared));
 }
-document.getElementById('importXlsx').addEventListener('click',async()=>{
+document.getElementById('previewXlsx').addEventListener('click',async()=>{
   const msg=document.getElementById('xlsxMsg'); const f=document.getElementById('xlsxFile').files?.[0];
   if(!f){ msg.textContent='Choose an .xlsx file first.'; return; }
-  try{ importCards(await parseXLSX(await f.arrayBuffer()),msg); }catch(e){ msg.textContent='Excel import failed: '+e.message; }
+  try{ const list=await parseXLSX(await f.arrayBuffer());
+    if(!list.length){ msg.textContent='No cards found in this .xlsx file.'; return; }
+    pendingImport={format:'xlsx',list,decksMeta:[]};
+    renderImportPreview('xlsx',list,[],msg);
+  }catch(e){ msg.textContent='Excel import failed: '+e.message; }
 });
+document.getElementById('importXlsx').addEventListener('click',()=>importSelected('xlsx'));
 document.getElementById('themeBtn').addEventListener('click',()=>{ state.settings.theme=state.settings.theme==='dark'?'light':'dark'; save(); document.body.classList.toggle('dark',state.settings.theme==='dark'); });
 
 // init
 fillDeckSelects();
-document.getElementById('frontField').value=state.settings.frontField;
-document.getElementById('frontExtra').value=state.settings.frontExtra;
-document.getElementById('backField').value=state.settings.backField;
-document.getElementById('backExtra').value=state.settings.backExtra;
-document.getElementById('scriptPref').value=state.settings.script;
-document.getElementById('newPerDay').value=state.settings.newPerDay;
+renderExportDeckPicker(); renderImportDestSelect();
+syncSideControls();
 document.body.classList.toggle('dark',state.settings.theme==='dark');
 refreshHeader(); buildQueue();
 </script>

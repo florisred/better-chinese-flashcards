@@ -6,6 +6,7 @@
 - [x] Multi-deck study sessions: pick several decks (Decks view), study them together; Study page uses a compact single-deck dropdown + “Edit selection…” link.
 - [x] Archive a deck (cards kept, hidden from all selections) / unarchive.
 - [x] Excel (.xlsx) import/export, hand-written ZIP/XML reader/writer, deck column auto-creates decks.
+- [x] Per-deck export/import: deck picker (combined or one file per deck), CSV/XLSX column selection, JSON progress/metadata toggles; import previews decks in the file and imports only selected ones, with destination (file decks vs one existing deck vs a new named deck), duplicate handling (skip/update/keep), and progress preservation.
 - [x] Electron packaging + launchers for macOS/Linux/Windows; Linux AppImage + .deb built locally; CI matrix prepared.
 - [x] Git repo on `main` (initial + Excel feature + flip fix).
 

@@ -2,6 +2,17 @@
 
 Add one line per lesson, newest first. Do not turn this into a changelog.
 
+## 2026-12-31 — Per-deck export/import
+- Export now takes a deck picker + combined/separate mode + column toggles; import previews the file's decks and imports only the ticked ones. Duplicate detection is simplified+deck only — requiring matching `meaning` too let changed-meaning rows through as duplicates. Progress-off JSON must strip `state` explicitly (`{...c}` still carries it); blob URLs are revoked after 500 ms, so browser tests must capture the Blob, not fetch the href.
+
+## 2026-12-31 — Study panel: one panel, exclusive sides, chips
+- Replaced the flex row of mismatched boxes + dropdown + Decks-tab detour with one “Session setup” grid: deck chips on Study, segmented Front/Back controls, global Script, presets. `Main`/`Also show` can never be equal — the duplicate option is disabled and changing Main to the current Also-show resets it to None; legacy duplicates are coerced in `normalizeSettings`.
+- Verified in browser: disabled-state flips correctly, chip toggle rebuilds the queue (HSK 2 off → 103 new total), presets set all four fields and re-render the current card.
+
+## 2026-12-31 — Stats page died silently: top-level null listener
+- A top-level `getElementById('editSelectionBtn').addEventListener` on a button that does not exist threw, killing the whole script — function declarations were hoisted so `renderStats` existed, but every `let` after the throw (e.g. `statsWired`) was uninitialized and stats rendered empty. Guard optional listeners with `?.`, and wrap `localStorage` access in `load()`/`save()` (a throwing `setItem` on first seed also killed the script).
+- Stats now records grade-level log fields (`again/hard/good/easy`) and completed sessions (`state.sessions`) going forward; older log entries only had `reviews`/`correct`, so grade mix for those days must be shown as unavailable, not invented.
+
 ## 2026-12-31 — Compact Study picker + deck archiving
 - With many decks the Study checkbox list became unwieldy. Study now has a single dropdown (All decks / one deck) plus an “Edit selection…” button to the Decks tab, where the multi-deck checkboxes live.
 - Archiving (`archived` flag) hides a deck from every selection (Study dropdown, Decks checkboxes, Browse/Add filters, queue pool) but keeps its cards; unarchiving restores it. “All” means all *active* decks.
