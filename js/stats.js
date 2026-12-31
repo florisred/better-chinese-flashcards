@@ -20,13 +20,13 @@ const STAT_PANELS=[
  {id:'overview',group:'Overview',title:'Overview',render(d){
    const {cards}=d; if(!cards.length) return emptyScope();
    const reviewed=cards.filter(c=>c.state.lastReview).length;
-   const overdue=cards.filter(c=>c.state.reps>0&&c.state.due<startOfToday()).length;
-   const reviewedOnly=cards.filter(c=>c.state.reps>0);
+   const overdue=cards.filter(c=>!isNew(c)&&c.state.due<startOfToday()).length;
+   const reviewedOnly=cards.filter(c=>!isNew(c));
    return `<div class="stat-grid">
      ${kpi('Cards in scope',cards.length, d.scope==='all'?'all decks':'deck: '+escHtml(deckName(d.scope)))}
      ${kpi('Due now',cards.filter(isDue).length,'incl. new cards')}
      ${kpi('Overdue',overdue,'reviewed, due before today')}
-     ${kpi('New',cards.filter(c=>c.state.reps===0).length, pct(cards.filter(c=>c.state.reps===0).length,cards.length)+' of cards')}
+     ${kpi('New',cards.filter(c=>isNew(c)).length, pct(cards.filter(c=>isNew(c)).length,cards.length)+' of cards')}
      ${kpi('Learning',cards.filter(c=>statusOf(c)==='learning').length)}
      ${kpi('In review',cards.filter(c=>statusOf(c)==='review').length)}
      ${kpi('Mastered (≥21d)',cards.filter(c=>c.state.interval>=21).length, pct(cards.filter(c=>c.state.interval>=21).length,cards.length)+' of cards')}
@@ -39,19 +39,19 @@ const STAT_PANELS=[
  {id:'due',group:'Overview',title:'Due & workload forecast',render(d){
    const {cards}=d; if(!cards.length) return emptyScope();
    const now=new Date(), today=startOfToday();
-   const dueR=cards.filter(c=>c.state.reps>0&&isDue(c));
-   const bucket=(lo,hi)=>cards.filter(c=>c.state.reps>0&&daysDiff(new Date(c.state.due),today)>=lo&&daysDiff(new Date(c.state.due),today)<=hi).length;
-   const next14=[]; for(let i=0;i<14;i++){ const dt=dayAgo(-i); next14.push({date:dayKey(dt),label:dt.toLocaleDateString('en-GB',{day:'numeric',month:'short'}),n:cards.filter(c=>c.state.reps>0&&dayKey(new Date(c.state.due))===dayKey(dt)).length}); }
+   const dueR=cards.filter(c=>!isNew(c)&&isDue(c));
+   const bucket=(lo,hi)=>cards.filter(c=>!isNew(c)&&daysDiff(new Date(c.state.due),today)>=lo&&daysDiff(new Date(c.state.due),today)<=hi).length;
+   const next14=[]; for(let i=0;i<14;i++){ const dt=dayAgo(-i); next14.push({date:dayKey(dt),label:dt.toLocaleDateString('en-GB',{day:'numeric',month:'short'}),n:cards.filter(c=>!isNew(c)&&dayKey(new Date(c.state.due))===dayKey(dt)).length}); }
    const max=Math.max(1,...next14.map(x=>x.n));
-   const mostOverdue=cards.filter(c=>c.state.reps>0&&c.state.due<today).sort((a,b)=>a.state.due-b.state.due).slice(0,5);
-   const future=cards.filter(c=>c.state.reps>0&&c.state.due>now).sort((a,b)=>a.state.due-b.state.due)[0];
+   const mostOverdue=cards.filter(c=>!isNew(c)&&c.state.due<today).sort((a,b)=>a.state.due-b.state.due).slice(0,5);
+   const future=cards.filter(c=>!isNew(c)&&c.state.due>now).sort((a,b)=>a.state.due-b.state.due)[0];
    return `<div class="stat-grid">
-     ${kpi('Overdue',cards.filter(c=>c.state.reps>0&&c.state.due<today).length)}
-     ${kpi('Due today',cards.filter(c=>c.state.reps>0&&dayKey(new Date(c.state.due))===dayKey(new Date())).length)}
+     ${kpi('Overdue',cards.filter(c=>!isNew(c)&&c.state.due<today).length)}
+     ${kpi('Due today',cards.filter(c=>!isNew(c)&&dayKey(new Date(c.state.due))===dayKey(new Date())).length)}
      ${kpi('Due in 1–3 days',bucket(1,3))} ${kpi('Due in 4–7 days',bucket(4,7))}
-     ${kpi('Due in 8–30 days',bucket(8,30))} ${kpi('Due after 30 days',cards.filter(c=>c.state.reps>0&&daysDiff(new Date(c.state.due),today)>30).length)}
+     ${kpi('Due in 8–30 days',bucket(8,30))} ${kpi('Due after 30 days',cards.filter(c=>!isNew(c)&&daysDiff(new Date(c.state.due),today)>30).length)}
      ${kpi('Next due',future?fmtDue(future.state.due):'—', future?escHtml(future.simplified):'')}
-     ${kpi('Est. queue today',dueR.length+Math.min(cards.filter(c=>c.state.reps===0).length,state.settings.newPerDay), dueR.length+' due + up to '+state.settings.newPerDay+' new')}
+     ${kpi('Est. queue today',dueR.length+Math.min(cards.filter(c=>isNew(c)).length,state.settings.newPerDay), dueR.length+' due + up to '+state.settings.newPerDay+' new')}
    </div>
    <p class="small" style="margin-top:14px"><b>Next 14 days</b> <span class="muted">(reviewed cards only)</span></p>
    <div class="chart">${next14.map(x=>`<div class="bar" title="${x.date}: ${x.n} due" style="height:${Math.max(4,(x.n/max)*100)}px"></div>`).join('')}</div>
@@ -135,9 +135,9 @@ const STAT_PANELS=[
    cards.forEach(c=>counts[statusOf(c)]++);
    const repsBuckets=[['0',0],['1',1],['2',2],['3',3],['4',4],['5',5],['6+',6]];
    const repsHist=repsBuckets.map(([lab,lo])=>({lab,n:cards.filter(c=>lo===6?c.state.reps>=6:c.state.reps===lo).length}));
-   const reviewed=cards.filter(c=>c.state.reps>0);
+   const reviewed=cards.filter(c=>!isNew(c));
    const intHist=[['1d',c=>c.state.interval===1],['2–3d',c=>c.state.interval>=2&&c.state.interval<=3],['4–7d',c=>c.state.interval>=4&&c.state.interval<=7],['8–14d',c=>c.state.interval>=8&&c.state.interval<=14],['15–20d',c=>c.state.interval>=15&&c.state.interval<=20],['21d+',c=>c.state.interval>=21]].map(([lab,f])=>({lab,n:reviewed.filter(f).length}));
-   const near=cards.filter(c=>c.state.reps>0&&c.state.interval>=14&&c.state.interval<21).sort((a,b)=>b.state.interval-a.state.interval).slice(0,8);
+   const near=cards.filter(c=>!isNew(c)&&c.state.interval>=14&&c.state.interval<21).sort((a,b)=>b.state.interval-a.state.interval).slice(0,8);
    return `<div class="stackbar" role="img" aria-label="Status breakdown">
      <span style="width:${pct(counts.new,cards.length).replace('%','')}%;background:#b7791f" title="New: ${counts.new}"></span>
      <span style="width:${pct(counts.learning,cards.length).replace('%','')}%;background:var(--again)" title="Learning: ${counts.learning}"></span>
@@ -155,7 +155,7 @@ const STAT_PANELS=[
  }},
  {id:'difficulty',group:'Mastery',title:'Difficulty & lapses',render(d){
    const {cards}=d; if(!cards.length) return emptyScope();
-   const reviewed=cards.filter(c=>c.state.reps>0);
+   const reviewed=cards.filter(c=>!isNew(c));
    const easeHist=[['< 1.8',c=>c.state.ease<1.8],['1.8–2.2',c=>c.state.ease>=1.8&&c.state.ease<=2.2],['2.3–2.7',c=>c.state.ease>=2.3&&c.state.ease<=2.7],['2.8–3.0',c=>c.state.ease>=2.8]].map(([lab,f])=>({lab,n:reviewed.filter(f).length}));
    const lapsesTotal=cards.reduce((a,c)=>a+c.state.lapses,0);
    const lapsed=cards.filter(c=>c.state.lapses>0);
@@ -179,9 +179,9 @@ const STAT_PANELS=[
    if(!decks.length) return emptyScope();
    const rows=decks.map(deck=>{
      const cs=state.cards.filter(c=>c.deckId===deck.id);
-     const rev=cs.filter(c=>c.state.reps>0);
-     return {deck,cs,rev,due:cs.filter(isDue).length,overdue:cs.filter(c=>c.state.reps>0&&c.state.due<startOfToday()).length,
-       nw:cs.filter(c=>c.state.reps===0).length,mast:cs.filter(c=>c.state.interval>=21).length,
+     const rev=cs.filter(c=>!isNew(c));
+     return {deck,cs,rev,due:cs.filter(isDue).length,overdue:cs.filter(c=>!isNew(c)&&c.state.due<startOfToday()).length,
+       nw:cs.filter(c=>isNew(c)).length,mast:cs.filter(c=>c.state.interval>=21).length,
        lapses:cs.reduce((a,c)=>a+c.state.lapses,0),
        last:cs.filter(c=>c.state.lastReview).sort((a,b)=>b.state.lastReview-a.state.lastReview)[0]?.state.lastReview||null};
    }).sort((a,b)=>b.due-a.due);
@@ -195,7 +195,7 @@ const STAT_PANELS=[
    const {cards}=d; if(!cards.length) return emptyScope();
    const levels=[1,2,3,4,5,6,null].map(l=>{
      const cs=cards.filter(c=>c.hsk===l);
-     const rev=cs.filter(c=>c.state.reps>0);
+     const rev=cs.filter(c=>!isNew(c));
      return {label:l===null?'Unrated':'HSK '+l,cs,rev,due:cs.filter(isDue).length,mast:cs.filter(c=>c.state.interval>=21).length,lapses:cs.reduce((a,c)=>a+c.state.lapses,0)};
    });
    return `<table class="stat-table"><thead><tr><th>Level</th><th>Cards</th><th>Due</th><th>Mastered</th><th>Reviewed</th><th>Avg ease</th><th>Avg reps</th><th>Lapses</th></tr></thead>
@@ -278,21 +278,21 @@ const STAT_PANELS=[
  {id:'attention',group:'Action',title:'Needs attention',render(d){
    const {cards}=d; if(!cards.length) return emptyScope();
    const today=startOfToday();
-   const overdue7=cards.filter(c=>c.state.reps>0&&daysDiff(today,new Date(c.state.due))>7).sort((a,b)=>a.state.due-b.state.due).slice(0,5);
+   const overdue7=cards.filter(c=>!isNew(c)&&daysDiff(today,new Date(c.state.due))>7).sort((a,b)=>a.state.due-b.state.due).slice(0,5);
    const lapsy=cards.filter(c=>c.state.lapses>=3).sort((a,b)=>b.state.lapses-a.state.lapses).slice(0,5);
-   const lowEase=cards.filter(c=>c.state.reps>0&&c.state.ease<=1.5).sort((a,b)=>a.state.ease-b.state.ease).slice(0,5);
+   const lowEase=cards.filter(c=>!isNew(c)&&c.state.ease<=1.5).sort((a,b)=>a.state.ease-b.state.ease).slice(0,5);
    const never=cards.filter(c=>!c.state.lastReview).sort((a,b)=>a.createdAt-b.createdAt).slice(0,5);
-   const dueToday=cards.filter(c=>c.state.reps>0&&dayKey(new Date(c.state.due))===dayKey(new Date())).sort((a,b)=>a.state.due-b.state.due).slice(0,5);
+   const dueToday=cards.filter(c=>!isNew(c)&&dayKey(new Date(c.state.due))===dayKey(new Date())).sort((a,b)=>a.state.due-b.state.due).slice(0,5);
    const group=(title,list,extra)=>list.length?`<p class="small" style="margin-top:12px"><b>${title}</b></p>${cardList(list,extra)}`:'';
    return group('Overdue by > 7 days',overdue7,c=>` · due ${fmtDue(c.state.due)}`)+group('3+ lapses',lapsy,c=>` · ${c.state.lapses} lapses`)+group('Ease ≤ 1.5',lowEase,c=>` · ease ${c.state.ease.toFixed(1)}`)+group('Never reviewed (oldest first)',never)+group('Due today',dueToday)
      || '<p class="muted">Nothing flagged — no overdue, lapse-heavy, low-ease, unreviewed or due-today cards in this scope.</p>';
  }},
  {id:'forecasts',group:'Action',title:'Mastery forecast',render(d){
    const {cards}=d; if(!cards.length) return emptyScope();
-   const inReview=cards.filter(c=>c.state.reps>0&&c.state.interval<21);
+   const inReview=cards.filter(c=>!isNew(c)&&c.state.interval<21);
    const crosses=inReview.filter(c=>Math.round(c.state.interval*c.state.ease)>=21).length;
-   const dueIn=(n)=>cards.filter(c=>c.state.reps>0&&c.state.due<=new Date(Date.now()+n*86400000)).length;
-   const newCount=cards.filter(c=>c.state.reps===0).length;
+   const dueIn=(n)=>cards.filter(c=>!isNew(c)&&c.state.due<=new Date(Date.now()+n*86400000)).length;
+   const newCount=cards.filter(c=>isNew(c)).length;
    const daysAtCap=state.settings.newPerDay?Math.ceil(newCount/state.settings.newPerDay):'—';
    return `<div class="stat-grid">
      ${kpi('In review (<21d)',inReview.length)}

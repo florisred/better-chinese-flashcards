@@ -8,7 +8,7 @@ function renderBrowse(){
   // deck in Stats to see its cards.
   let rows=state.cards.slice().filter(c=>{ const d=state.decks.find(x=>x.id===c.deckId); return d && !d.archived; }).sort((a,b)=>a.state.due-b.state.due);
   if(deck && deck!=='all') rows=rows.filter(c=>c.deckId===deck);
-  if(st) rows=rows.filter(c=> st==='due' ? (c.state.reps>0 && isDue(c)) : statusOf(c)===st);
+  if(st) rows=rows.filter(c=> st==='due' ? (!isNew(c) && isDue(c)) : statusOf(c)===st);
   if(q) rows=rows.filter(c=>[c.simplified,c.traditional,c.pinyin,c.meaning,c.tags.join(' '),deckName(c.deckId)].join(' ').toLowerCase().includes(q));
   document.getElementById('browseCount').textContent=rows.length+' card(s)';
   document.querySelector('#browseTable tbody').innerHTML=rows.map(c=>`<tr>

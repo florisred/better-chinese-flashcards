@@ -12,8 +12,8 @@ function buildQueue(){
   const sel=selectedDeckIds();
   if(sel!=='all') pool=pool.filter(c=>sel.includes(c.deckId));
   // Reviewed cards that are due come first; brand-new cards (reps === 0) are capped by new-per-day.
-  const due=pool.filter(c=>c.state.reps>0 && c.state.due<=now).sort((a,b)=>a.state.due-b.state.due);
-  const news=pool.filter(c=>c.state.reps===0).sort((a,b)=>a.createdAt-b.createdAt).slice(0,state.settings.newPerDay);
+  const due=pool.filter(c=>!isNew(c) && c.state.due<=now).sort((a,b)=>a.state.due-b.state.due);
+  const news=pool.filter(c=>isNew(c)).sort((a,b)=>a.createdAt-b.createdAt).slice(0,state.settings.newPerDay);
   // Record an in-progress session before discarding it (rate() already records
   // a completed queue, so only partial sessions need this).
   if(state.session && state.session.done>0 && state.session.done<state.session.total){
@@ -23,7 +23,7 @@ function buildQueue(){
   queue=[...due,...news]; qIndex=0; stage=0; state.session={done:0,total:queue.length,correct:0};
   currentCard=queue[0]||null;
   const qi=document.getElementById('queueInfo');
-  if(qi) qi.textContent=`Queue: ${due.length} due · ${news.length} new (limit ${state.settings.newPerDay}/day) · ${pool.filter(c=>c.state.reps===0).length} new total · ${sel==='all'?'all decks':(sel.length?sel.map(deckName).join(', '):'no decks selected')}`;
+  if(qi) qi.textContent=`Queue: ${due.length} due · ${news.length} new (limit ${state.settings.newPerDay}/day) · ${pool.filter(c=>isNew(c)).length} new total · ${sel==='all'?'all decks':(sel.length?sel.map(deckName).join(', '):'no decks selected')}`;
   renderStudyDeckSummary(); renderStudy();
 }
 function displayScript(c){
@@ -96,6 +96,7 @@ function renderStudy(){
 }
 function flipCard(){ advanceStage(); }
 function rate(g){ if(!currentCard) return; gradeCard(currentCard,g); qIndex++; stage=0; if(document.activeElement) document.activeElement.blur();
+  if(g==='again'){ queue.push(currentCard); state.session.total++; }
   // Record the completed session exactly once (when the last card is graded).
   if(queue.length && qIndex>=queue.length && state.session.total>0){
     state.sessions.push({date:dayKey(new Date()),done:state.session.done,total:state.session.total,correct:state.session.correct});

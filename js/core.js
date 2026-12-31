@@ -5,7 +5,8 @@ const uid=()=> 'c_'+Math.random().toString(36).slice(2,9)+Date.now().toString(36
 function dayKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 const todayStr=()=>dayKey(new Date());
 function fmtDue(ts){ if(!ts) return '—'; const d=new Date(ts); return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }
-function statusOf(c){ if(c.state.reps===0) return 'new'; if(c.state.interval>=21) return 'mastered'; if(c.state.interval>0 && c.state.interval<21) return 'review'; return 'learning'; }
+function isNew(c){ return c.state.reps===0 && !c.state.lapses; }
+function statusOf(c){ if(isNew(c)) return 'new'; if(c.state.interval>=21) return 'mastered'; if(c.state.interval>0 && c.state.interval<21) return 'review'; return 'learning'; }
 // Deck due date: optional YYYY-MM-DD deadline (e.g. an exam). Stored as
 // deck.dueDate (string or null); never affects card scheduling.
 function parseDeckDueDate(v){ if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)) return null; const t=Date.parse(v+'T00:00:00'); return Number.isFinite(t)?v:null; }
@@ -338,7 +339,7 @@ function renderStudyDeckSummary(){
   const ids=selectedDeckIds();
   const pool=ids==='all'?act:act.filter(d=>ids.includes(d.id));
   const dueN=pool.reduce((a,d)=>a+due(d.id),0);
-  const newN=pool.reduce((a,d)=>a+state.cards.filter(c=>c.deckId===d.id && c.state.reps===0).length,0);
+  const newN=pool.reduce((a,d)=>a+state.cards.filter(c=>c.deckId===d.id && isNew(c)).length,0);
   const sum=document.getElementById('deckSummary');
   if(sum) sum.textContent = !act.length ? 'No active decks.'
     : pool.length ? `${ids==='all' ? 'All decks' : `${pool.length} deck${pool.length>1?'s':''} selected`} · ${dueN} due · ${newN} new`

@@ -14,11 +14,14 @@ function extract(name){
 }
 const aliases=(()=>{ for(const src of jsFiles){ const s=src.indexOf('const XLSX_ALIASES='), e=src.indexOf('};',s)+2; if(s>=0) return src.slice(s,e); } throw new Error('missing XLSX_ALIASES'); })();
 const seedFixes=(()=>{ for(const src of jsFiles){ const s=src.indexOf('const SEED_PINYIN_FIXES='), e=src.indexOf('];',s)+2; if(s>=0) return src.slice(s,e); } throw new Error('missing SEED_PINYIN_FIXES'); })();
-const src=[aliases,seedFixes,extract('nextInterval'),extract('medianOf'),extract('parseCSV'),extract('isSafeId'),extract('validImportedState'),extract('colLetter'),extract('rowsToCards'),extract('parseDeckDueDate'),extract('deckDueInfo'),extract('fixSeedPinyin')].join('\n');
-const factory=new Function(src+'; return {nextInterval,medianOf,parseCSV,isSafeId,validImportedState,colLetter,rowsToCards,parseDeckDueDate,deckDueInfo,fixSeedPinyin};');
-const {nextInterval,medianOf,parseCSV,isSafeId,validImportedState,colLetter,rowsToCards,parseDeckDueDate,deckDueInfo,fixSeedPinyin}=factory();
+const src=[aliases,seedFixes,extract('isNew'),extract('nextInterval'),extract('medianOf'),extract('parseCSV'),extract('isSafeId'),extract('validImportedState'),extract('colLetter'),extract('rowsToCards'),extract('parseDeckDueDate'),extract('deckDueInfo'),extract('fixSeedPinyin')].join('\n');
+const factory=new Function(src+'; return {isNew,nextInterval,medianOf,parseCSV,isSafeId,validImportedState,colLetter,rowsToCards,parseDeckDueDate,deckDueInfo,fixSeedPinyin};');
+const {isNew,nextInterval,medianOf,parseCSV,isSafeId,validImportedState,colLetter,rowsToCards,parseDeckDueDate,deckDueInfo,fixSeedPinyin}=factory();
 let fails=0;
 function check(name,cond){ if(!cond){ fails++; console.error('FAIL',name); } else console.log('ok',name); }
+check('isNew never studied', isNew({state:{reps:0,lapses:0}}));
+check('isNew failed once', !isNew({state:{reps:0,lapses:1}}));
+check('isNew reviewed', !isNew({state:{reps:1,lapses:0}}));
 check('again new =1', nextInterval({state:{reps:0,interval:0,ease:2.5}},'again')===1);
 check('good new =1', nextInterval({state:{reps:0,interval:0,ease:2.5}},'good')===1);
 check('easy new =4', nextInterval({state:{reps:0,interval:0,ease:2.5}},'easy')===4);
