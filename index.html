@@ -83,10 +83,22 @@ kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border
 <!-- STUDY -->
 <section id="view-study" class="active">
   <div class="toolbar">
-    <label class="small">Deck <select id="studyDeck" style="width:auto;display:inline-block"></select></label>
-    <label class="flex small"><input type="checkbox" id="showPinyinFront" style="width:auto"> Show pinyin on front</label>
-    <label class="flex small"><input type="checkbox" id="showMeaningFront" style="width:auto"> Show meaning on front</label>
-    <select id="scriptPref" style="width:auto"><option value="both">Simplified + Traditional</option><option value="simplified">Simplified only</option><option value="traditional">Traditional only</option></select>
+    <div class="cardbox" style="flex:1;min-width:280px">
+      <h2 class="small" style="margin:0 0 8px">Decks to practise together</h2>
+      <div id="deckPicker" class="flex"></div>
+      <p class="muted small">Tick several decks to practise them in one mixed session.</p>
+    </div>
+    <div class="cardbox">
+      <h2 class="small" style="margin:0 0 8px">Front side</h2>
+      <label class="small">Main <select id="frontField" style="width:auto;display:inline-block"><option value="chinese">Chinese</option><option value="pinyin">Pinyin</option><option value="english">English</option></select></label>
+      <label class="small">Also show <select id="frontExtra" style="width:auto;display:inline-block"><option value="none">Nothing</option><option value="chinese">Chinese</option><option value="pinyin">Pinyin</option><option value="english">English</option></select></label>
+    </div>
+    <div class="cardbox">
+      <h2 class="small" style="margin:0 0 8px">Back side</h2>
+      <label class="small">Main <select id="backField" style="width:auto;display:inline-block"><option value="chinese">Chinese</option><option value="pinyin">Pinyin</option><option value="english">English</option></select></label>
+      <label class="small">Also show <select id="backExtra" style="width:auto;display:inline-block"><option value="none">Nothing</option><option value="chinese">Chinese</option><option value="pinyin">Pinyin</option><option value="english">English</option></select></label>
+      <select id="scriptPref" style="width:auto;display:inline-block"><option value="both">Simplified + Traditional</option><option value="simplified">Simplified only</option><option value="traditional">Traditional only</option></select>
+    </div>
     <label class="small">New / day <input id="newPerDay" type="number" min="1" max="100" style="width:70px;display:inline-block"></label>
     <button class="secondary" id="rebuildQueue">Rebuild queue</button>
   </div>
@@ -136,14 +148,15 @@ kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border
       </div>
     </form>
   </div>
-  <p class="muted small" id="formMsg">Tip: add one card, then flip to <b>Study</b> to review it. Bulk entry is easier via Import / Export (CSV or JSON).</p>
+  <p class="muted small" id="formMsg">Tip: add one card, then flip to <b>Study</b> to review it. Bulk entry is easier via Import / Export (Excel, CSV or JSON).</p>
 </section>
 
 <!-- DECKS -->
 <section id="view-decks">
   <div class="cardbox" style="margin-bottom:16px">
-    <h2>Create a deck</h2>
+    <h2>Create a deck (folder)</h2>
     <form id="deckForm" class="flex"><input id="newDeckName" placeholder="e.g. Mandarin for travel" style="flex:1;min-width:220px"><input id="newDeckDesc" placeholder="Description (optional)" style="flex:1;min-width:220px"><button class="primary">Create deck</button></form>
+    <div class="flex" style="margin-top:10px"><button class="secondary" id="studySelectedDecks">Study selected decks together</button><span class="muted small">Tick decks below to practise them in one mixed session.</span></div>
   </div>
   <div id="deckList"></div>
 </section>
@@ -162,8 +175,14 @@ kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border
   <div class="grid">
     <div class="cardbox">
       <h2>Export your decks</h2>
-      <p class="muted small">Download all decks and cards as JSON (with progress), or as CSV for spreadsheets.</p>
-      <div class="flex"><button class="primary" id="exportJson">Download JSON</button><button class="secondary" id="exportCsv">Download CSV</button></div>
+      <p class="muted small">Download all decks and cards as Excel (.xlsx) — Chinese, pinyin and English in separate columns — or as JSON / CSV.</p>
+      <div class="flex"><button class="primary" id="exportXlsx">Download Excel (.xlsx)</button><button class="secondary" id="exportJson">Download JSON</button><button class="secondary" id="exportCsv">Download CSV</button></div>
+    </div>
+    <div class="cardbox">
+      <h2>Import Excel (.xlsx)</h2>
+      <p class="muted small">Choose an Excel file. First row = headers. Recognised columns (English or Dutch): <code>simplified, traditional, pinyin, meaning</code> (also <code>chinese, english, engels, vereenvoudigd, traditioneel…</code>), plus optional <code>deck</code> (decks are created automatically), <code>hsk, tags, example_zh, example_en, notes</code>. If there is no header row, columns are assumed to be simplified, traditional, pinyin, meaning, deck.</p>
+      <div class="flex"><input type="file" id="xlsxFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="width:auto"><button class="primary" id="importXlsx">Import Excel</button><button class="secondary" id="sampleXlsx">Download sample .xlsx</button></div>
+      <div class="muted small" id="xlsxMsg"></div>
     </div>
     <div class="cardbox">
       <h2>Import JSON</h2>
@@ -370,11 +389,23 @@ function seedState(){
       tags:[], exampleZh:exZh, exampleEn:exEn, notes:'', createdAt:now,
       state:{reps:0,ease:2.5,interval:0,due:now,lastReview:null,lapses:0}
     })),
-    settings:{script:'both',showPinyinFront:false,showMeaningFront:false,newPerDay:20,selectedDeck:'all',theme:'light'},
+    settings:{script:'both',frontField:'chinese',frontExtra:'none',backField:'english',backExtra:'pinyin',showPinyinFront:false,showMeaningFront:false,newPerDay:20,selectedDeck:'all',selectedDecks:['all'],theme:'light'},
     log:[], session:{done:0,total:0,correct:0}
   };
 }
-function load(){ try{ const raw=localStorage.getItem(LS_KEY); if(raw) return JSON.parse(raw); }catch(e){} const s=seedState(); localStorage.setItem(LS_KEY,JSON.stringify(s)); return s; }
+function normalizeSettings(s){
+  const st=s.settings||{};
+  st.script=st.script||'both';
+  st.frontField=st.frontField||'chinese';
+  st.backField=st.backField||'english';
+  st.frontExtra=st.frontExtra||(st.showPinyinFront?'pinyin':(st.showMeaningFront?'english':'none'));
+  st.backExtra=st.backExtra||'pinyin';
+  st.newPerDay=st.newPerDay||20; st.theme=st.theme||'light';
+  st.selectedDecks=(Array.isArray(st.selectedDecks)&&st.selectedDecks.length)?st.selectedDecks:[st.selectedDeck||'all'];
+  st.selectedDeck=st.selectedDecks.includes('all')?'all':st.selectedDecks[0];
+  return s;
+}
+function load(){ try{ const raw=localStorage.getItem(LS_KEY); if(raw) return normalizeSettings(JSON.parse(raw)); }catch(e){} const s=seedState(); localStorage.setItem(LS_KEY,JSON.stringify(s)); return s; }
 let state=load();
 function save(){ localStorage.setItem(LS_KEY,JSON.stringify(state)); refreshHeader(); }
 function deckName(id){ const d=state.decks.find(d=>d.id===id); return d?d.name:'(deleted)'; }
@@ -395,15 +426,28 @@ function refreshHeader(){
   document.getElementById('duePill').textContent='Due: '+due;
   document.getElementById('totalPill').textContent='Cards: '+state.cards.length;
 }
+function selectedDeckIds(){ const sel=state.settings.selectedDecks||['all']; return sel.includes('all')||!sel.length ? 'all' : sel; }
+function renderDeckPicker(){
+  const el=document.getElementById('deckPicker'); if(!el) return;
+  const sel=state.settings.selectedDecks||['all']; const all=sel.includes('all');
+  el.innerHTML=`<label class="flex small"><input type="checkbox" data-deck="all" style="width:auto" ${all?'checked':''}> All decks</label>`+
+    state.decks.map(d=>`<label class="flex small"><input type="checkbox" data-deck="${d.id}" style="width:auto" ${(all||sel.includes(d.id))?'checked':''}> ${d.name} <span class="muted">(${state.cards.filter(c=>c.deckId===d.id).length})</span></label>`).join('');
+  el.querySelectorAll('input[data-deck]').forEach(cb=>cb.addEventListener('change',()=>{
+    const ids=[...el.querySelectorAll('input[data-deck]:checked')].map(x=>x.dataset.deck);
+    state.settings.selectedDecks=ids.includes('all')||!ids.length?['all']:ids;
+    save(); buildQueue();
+  }));
+}
 function fillDeckSelects(){
   const opts=[{id:'all',name:'All decks'},...state.decks];
-  ['studyDeck','browseDeck','fDeck'].forEach(id=>{
+  ['browseDeck','fDeck'].forEach(id=>{
     const el=document.getElementById(id); if(!el) return;
     const prev=el.value||state.settings.selectedDeck;
     el.innerHTML=opts.map(d=>`<option value="${d.id}">${d.name}</option>`).join('');
     if(id==='fDeck') el.innerHTML=state.decks.map(d=>`<option value="${d.id}">${d.name}</option>`).join('');
     el.value = id==='fDeck' ? (state.decks[0]?.id||'') : (opts.some(d=>d.id===prev) ? prev : 'all');
   });
+  renderDeckPicker();
 }
 function logReview(good){
   const d=todayStr();
@@ -437,15 +481,16 @@ let queue=[], qIndex=0, flipped=false, currentCard=null;
 function buildQueue(){
   const now=Date.now();
   let pool=state.cards.slice();
-  if(state.settings.selectedDeck!=='all') pool=pool.filter(c=>c.deckId===state.settings.selectedDeck);
+  const sel=selectedDeckIds();
+  if(sel!=='all') pool=pool.filter(c=>sel.includes(c.deckId));
   // Reviewed cards that are due come first; brand-new cards (reps === 0) are capped by new-per-day.
   const due=pool.filter(c=>c.state.reps>0 && c.state.due<=now).sort((a,b)=>a.state.due-b.state.due);
   const news=pool.filter(c=>c.state.reps===0).sort((a,b)=>a.createdAt-b.createdAt).slice(0,state.settings.newPerDay);
   queue=[...due,...news]; qIndex=0; flipped=false; state.session={done:0,total:queue.length,correct:0};
   currentCard=queue[0]||null;
   const qi=document.getElementById('queueInfo');
-  if(qi) qi.textContent=`Queue: ${due.length} due · ${news.length} new (limit ${state.settings.newPerDay}/day) · ${pool.filter(c=>c.state.reps===0).length} new total in this deck`;
-  renderStudy();
+  if(qi) qi.textContent=`Queue: ${due.length} due · ${news.length} new (limit ${state.settings.newPerDay}/day) · ${pool.filter(c=>c.state.reps===0).length} new total · ${sel==='all'?'all decks':sel.map(deckName).join(', ')}`;
+  renderDeckPicker(); renderStudy();
 }
 function displayScript(c){
   const s=state.settings.script;
@@ -453,28 +498,38 @@ function displayScript(c){
   if(s==='traditional') return {main:c.traditional, alt:c.simplified!==c.traditional?c.simplified:''};
   return {main:c.simplified, alt:c.traditional!==c.simplified?c.traditional:''};
 }
+function fieldLabel(f){ return {chinese:'Chinese',pinyin:'Pinyin',english:'English'}[f]||f; }
+function renderField(c,field){
+  if(field==='chinese'){ const d=displayScript(c); return `<div class="script">${d.main}</div>${d.alt?`<div class="alt">${state.settings.script==='traditional'?'Simplified: ':'Traditional: '}${d.alt}</div>`:''}`; }
+  if(field==='pinyin') return `<div class="pinyin">${c.pinyin||'—'}</div>`;
+  return `<div class="meaning">${c.meaning}</div>`;
+}
+function renderExtra(c,field){
+  if(!field||field==='none') return '';
+  if(field==='chinese'){ const d=displayScript(c); return `<div class="alt">${fieldLabel(field)}: ${d.main}</div>`; }
+  if(field==='pinyin') return c.pinyin?`<div class="alt">Pinyin: ${c.pinyin}</div>`:'' ;
+  return `<div class="alt">English: ${c.meaning}</div>`;
+}
+function renderSide(c,primary,extra){
+  return renderField(c,primary)+(extra&&extra!==primary?renderExtra(c,extra):'');
+}
 function renderStudy(){
   const area=document.getElementById('studyArea');
   const fill=document.getElementById('progressFill');
   if(!queue.length || qIndex>=queue.length){
-    area.innerHTML=`<div class="flash"><div class="big">Session complete 🎉</div><p class="muted">${state.session.total?`Reviewed ${state.session.done} of ${state.session.total} · ${state.session.correct} not Again`:'No cards due in this deck.'}</p><button class="flipbtn" onclick="buildQueue()">Study again / rebuild</button></div>`;
+    area.innerHTML=`<div class="flash"><div class="big">Session complete 🎉</div><p class="muted">${state.session.total?`Reviewed ${state.session.done} of ${state.session.total} · ${state.session.correct} not Again`:'No cards due in the selected decks.'}</p><button class="flipbtn" onclick="buildQueue()">Study again / rebuild</button></div>`;
     fill.style.width='100%'; return;
   }
-  currentCard=queue[qIndex]; const c=currentCard; const d=displayScript(c);
+  currentCard=queue[qIndex]; const c=currentCard;
   fill.style.width=Math.round((qIndex/queue.length)*100)+'%';
   const back = flipped ? `
-    <div class="pinyin">${c.pinyin||'—'}</div>
-    <div class="meaning">${c.meaning}</div>
+    ${renderSide(c,state.settings.backField,state.settings.backExtra)}
     ${c.exampleZh?`<div class="example"><div class="zh">${c.exampleZh}</div><div class="en">${c.exampleEn||''}</div></div>`:''}
     ${c.notes?`<p class="muted">${c.notes}</p>`:''}
     <div class="flex" style="justify-content:center;margin-top:12px">
       <button class="secondary" data-speak="${c.id}">🔊 Pronounce</button>
       <button class="secondary" onclick="editCard('${c.id}')">Edit</button>
-    </div>` : `
-    <div class="script">${d.main}</div>
-    ${d.alt?`<div class="alt">${state.settings.script==='traditional'?'Simplified: ':'Traditional: '}${d.alt}</div>`:''}
-    ${state.settings.showPinyinFront && c.pinyin?`<div class="pinyin">${c.pinyin}</div>`:''}
-    ${state.settings.showMeaningFront?`<div class="meaning">${c.meaning}</div>`:''}`;
+    </div>` : renderSide(c,state.settings.frontField,state.settings.frontExtra);
   area.innerHTML=`
     <div class="flash" id="flashCard">
       <div class="meta">${deckName(c.deckId)} · Card ${qIndex+1} of ${queue.length} · ${flipped?'Back':'Front'} · ${statusOf(c)}${c.hsk?' · HSK '+c.hsk:''}${c.tags.length?' · '+c.tags.join(', '):''}</div>
@@ -507,14 +562,23 @@ function editCard(id){
   document.getElementById('formMsg').textContent='Editing an existing card — progress and schedule are preserved.';
   window.scrollTo(0,0);
 }
-document.getElementById('studyDeck').addEventListener('change',e=>{ state.settings.selectedDeck=e.target.value; save(); buildQueue(); });
 document.getElementById('rebuildQueue').addEventListener('click',buildQueue);
-// Front-display settings take effect immediately: unflip to the front and re-render,
-// so a change is visible on the CURRENT card, not only on the next one.
-function applyFrontSettings(){ flipped=false; renderStudy(); }
-document.getElementById('showPinyinFront').addEventListener('change',e=>{ state.settings.showPinyinFront=e.target.checked; save(); applyFrontSettings(); });
-document.getElementById('showMeaningFront').addEventListener('change',e=>{ state.settings.showMeaningFront=e.target.checked; save(); applyFrontSettings(); });
-document.getElementById('scriptPref').addEventListener('change',e=>{ state.settings.script=e.target.value; save(); applyFrontSettings(); });
+// Side settings re-render the CURRENT card immediately (front or back), not the next one.
+function applySideSettings(){ renderStudy(); }
+function setSide(which,value){
+  state.settings[which]=value;
+  // Keep front and back main fields different so the flip actually teaches something.
+  if(which==='frontField' && state.settings.backField===value) state.settings.backField=value==='chinese'?'english':'chinese';
+  if(which==='backField' && state.settings.frontField===value) state.settings.frontField=value==='chinese'?'english':'chinese';
+  document.getElementById('frontField').value=state.settings.frontField;
+  document.getElementById('backField').value=state.settings.backField;
+  save(); applySideSettings();
+}
+document.getElementById('frontField').addEventListener('change',e=>setSide('frontField',e.target.value));
+document.getElementById('frontExtra').addEventListener('change',e=>{ state.settings.frontExtra=e.target.value; save(); applySideSettings(); });
+document.getElementById('backField').addEventListener('change',e=>setSide('backField',e.target.value));
+document.getElementById('backExtra').addEventListener('change',e=>{ state.settings.backExtra=e.target.value; save(); applySideSettings(); });
+document.getElementById('scriptPref').addEventListener('change',e=>{ state.settings.script=e.target.value; save(); applySideSettings(); });
 document.getElementById('newPerDay').addEventListener('change',e=>{ state.settings.newPerDay=Math.min(100,Math.max(1,parseInt(e.target.value)||20)); e.target.value=state.settings.newPerDay; save(); buildQueue(); });
 // Pronunciation via delegation (card id only — no user text embedded in handlers).
 document.addEventListener('click',e=>{
@@ -566,16 +630,23 @@ document.getElementById('cardForm').addEventListener('submit',e=>{
 
 // ---------- Decks ----------
 function renderDecks(){
+  const sel=state.settings.selectedDecks||['all'];
   document.getElementById('deckList').innerHTML=state.decks.map(d=>{
     const cards=state.cards.filter(c=>c.deckId===d.id);
     const due=cards.filter(isDue).length;
-    return `<div class="cardbox deckrow" style="margin-bottom:12px"><div><h2>${d.name}</h2><p class="muted small">${d.desc||''} · ${cards.length} cards · ${due} due</p></div>
+    return `<div class="cardbox deckrow" style="margin-bottom:12px">
+      <label class="flex"><input type="checkbox" data-deck-check="${d.id}" style="width:auto" ${sel.includes('all')||sel.includes(d.id)?'checked':''}><div><h2>${d.name}</h2><p class="muted small">${d.desc||''} · ${cards.length} cards · ${due} due</p></div></label>
       <div class="flex"><button class="secondary" onclick="studyDeck('${d.id}')">Study</button><button class="secondary" onclick="renameDeck('${d.id}')">Rename</button><button class="danger" onclick="deleteDeck('${d.id}')">Delete</button></div></div>`;
   }).join('') || '<div class="empty">No decks yet.</div>';
+  document.querySelectorAll('[data-deck-check]').forEach(cb=>cb.addEventListener('change',()=>{
+    const ids=[...document.querySelectorAll('[data-deck-check]:checked')].map(x=>x.dataset.deckCheck);
+    state.settings.selectedDecks=ids.length===state.decks.length?['all']:(ids.length?ids:['all']); save(); renderDeckPicker();
+  }));
 }
-function studyDeck(id){ state.settings.selectedDeck=id; save(); document.getElementById('studyDeck').value=id; document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.view==='study')); document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('active',s.id==='view-study')); buildQueue(); }
+function studyDeck(id){ state.settings.selectedDecks=[id]; save(); document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.view==='study')); document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('active',s.id==='view-study')); buildQueue(); }
+document.getElementById('studySelectedDecks').addEventListener('click',()=>{ document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.view==='study')); document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('active',s.id==='view-study')); buildQueue(); });
 function renameDeck(id){ const d=state.decks.find(x=>x.id===id); const n=prompt('Deck name', d.name); if(n&&n.trim()){ d.name=n.trim(); save(); fillDeckSelects(); renderDecks(); renderBrowse(); } }
-function deleteDeck(id){ if(!confirm('Delete this deck and all its cards?')) return; state.cards=state.cards.filter(c=>c.deckId!==id); state.decks=state.decks.filter(d=>d.id!==id); if(state.settings.selectedDeck===id) state.settings.selectedDeck='all'; save(); fillDeckSelects(); renderDecks(); buildQueue(); }
+function deleteDeck(id){ if(!confirm('Delete this deck and all its cards?')) return; state.cards=state.cards.filter(c=>c.deckId!==id); state.decks=state.decks.filter(d=>d.id!==id); state.settings.selectedDecks=(state.settings.selectedDecks||[]).filter(x=>x!==id); if(!state.settings.selectedDecks.length) state.settings.selectedDecks=['all']; save(); fillDeckSelects(); renderDecks(); buildQueue(); }
 document.getElementById('deckForm').addEventListener('submit',e=>{
   e.preventDefault(); const name=document.getElementById('newDeckName').value.trim(); if(!name) return;
   state.decks.push({id:uid(), name, desc:document.getElementById('newDeckDesc').value.trim()}); save(); fillDeckSelects(); renderDecks(); e.target.reset();
@@ -615,7 +686,9 @@ function importCards(list,msgEl){
   let added=0, skipped=0;
   list.forEach(raw=>{
     if(!raw.simplified||!raw.meaning){ skipped++; return; }
-    let deckId=state.decks.find(d=>d.name.toLowerCase()===(raw.deck||'').toLowerCase())?.id || state.decks[0]?.id;
+    let deckId=state.decks.find(d=>d.name.toLowerCase()===(raw.deck||'').toLowerCase())?.id;
+    if(!deckId && raw.deck && String(raw.deck).trim()){ deckId=uid(); state.decks.push({id:deckId,name:String(raw.deck).trim(),desc:'Imported'}); }
+    if(!deckId) deckId=state.decks[0]?.id;
     if(!deckId){ skipped++; return; }
     const dup=state.cards.some(c=>c.simplified===raw.simplified && c.deckId===deckId && c.meaning===raw.meaning);
     if(dup){ skipped++; return; }
@@ -656,13 +729,133 @@ document.getElementById('importCsv').addEventListener('click',()=>{
     r.onload=()=>document.getElementById(inputId).value=r.result; r.readAsText(f);
   });
 });
+// ---------- Excel (.xlsx): minimal ZIP/XML reader + writer, no dependencies ----------
+function xmlEscape(v){ return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function crc32(data){ let table=[]; for(let i=0;i<256;i++){ let c=i; for(let k=0;k<8;k++) c=c&1?(0xEDB88320^(c>>>1)):(c>>>1); table[i]=c>>>0; } let crc=0xFFFFFFFF; for(let i=0;i<data.length;i++) crc=table[(crc^data[i])&0xFF]^(crc>>>8); return (crc^0xFFFFFFFF)>>>0; }
+function zipStore(files){
+  const enc=new TextEncoder(); const chunks=[]; let offset=0; const central=[];
+  for(const [name,content] of files){
+    const nameBytes=enc.encode(name); const data=typeof content==='string'?enc.encode(content):content;
+    const crc=crc32(data);
+    const local=new DataView(new ArrayBuffer(30)); local.setUint32(0,0x04034b50,true); local.setUint16(4,20,true); local.setUint16(6,0,true); local.setUint16(8,0,true);
+    local.setUint16(10,0,true); local.setUint16(12,0,true); local.setUint32(14,crc,true); local.setUint32(18,data.length,true); local.setUint32(22,data.length,true); local.setUint16(26,nameBytes.length,true); local.setUint16(28,0,true);
+    chunks.push(new Uint8Array(local.buffer),nameBytes,data);
+    central.push({nameBytes,crc,size:data.length,offset});
+    offset+=30+nameBytes.length+data.length;
+  }
+  const centralChunks=[]; let centralSize=0;
+  for(const c of central){ const h=new DataView(new ArrayBuffer(46)); h.setUint32(0,0x02014b50,true); h.setUint16(4,20,true); h.setUint16(6,20,true); h.setUint16(8,0,true); h.setUint16(10,0,true); h.setUint16(12,0,true); h.setUint16(14,0,true); h.setUint32(16,c.crc,true); h.setUint32(20,c.size,true); h.setUint32(24,c.size,true); h.setUint16(28,c.nameBytes.length,true); h.setUint16(30,0,true); h.setUint16(32,0,true); h.setUint16(34,0,true); h.setUint32(36,0,true); h.setUint32(42,c.offset,true);
+    centralChunks.push(new Uint8Array(h.buffer),c.nameBytes); centralSize+=46+c.nameBytes.length; }
+  const end=new DataView(new ArrayBuffer(22)); end.setUint32(0,0x06054b50,true); end.setUint16(4,0,true); end.setUint16(6,0,true); end.setUint16(8,central.length,true); end.setUint16(10,central.length,true); end.setUint32(12,centralSize,true); end.setUint32(16,offset,true); end.setUint16(20,0,true);
+  return new Blob([...chunks,...centralChunks,new Uint8Array(end.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function colLetter(i){ let s=''; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+function xlsxCell(v,ref){ if(typeof v==='number') return `<c r="${ref}"><v>${v}</v></c>`; return `<c r="${ref}" t="inlineStr"><is><t>${xmlEscape(v)}</t></is></c>`; }
+function buildXLSX(rows){
+  const sheetXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows.map((r,i)=>`<row r="${i+1}">${r.map((x,j)=>xlsxCell(x,colLetter(j)+(i+1))).join('')}</row>`).join('')}</sheetData></worksheet>`;
+  return zipStore([
+    ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/opentpackage+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'],
+    ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheets><sheet name="Flashcards" sheetId="1" r:id="rId1" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/></sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'],
+    ['xl/worksheets/sheet1.xml',sheetXml],
+  ]);
+}
+function toXLSXRows(){
+  return [['simplified','traditional','pinyin','meaning','deck','hsk','tags','example_zh','example_en','notes']]
+    .concat(state.cards.map(c=>[c.simplified,c.traditional,c.pinyin||'',c.meaning,deckName(c.deckId),c.hsk||'',c.tags.join(' '),c.exampleZh||'',c.exampleEn||'',c.notes||'']));
+}
+function downloadBlob(name,blob){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),500); }
+document.getElementById('exportXlsx').addEventListener('click',()=>downloadBlob('chinese-flashcards.xlsx',buildXLSX(toXLSXRows())));
+document.getElementById('sampleXlsx').addEventListener('click',()=>downloadBlob('sample.xlsx',buildXLSX([
+  ['simplified','traditional','pinyin','meaning','deck','hsk','tags','example_zh','example_en','notes'],
+  ['你好','你好','nǐ hǎo','hello','HSK 1',1,'greeting','你好吗？','How are you?',''],
+  ['谢谢','謝謝','xièxie','thank you','Common phrases',1,'greeting','谢谢你！','Thank you!',''],
+])));
+async function readZip(buf){
+  const view=new DataView(buf); let eocd=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65536);i--){ if(view.getUint32(i,true)===0x06054b50){ eocd=i; break; } }
+  if(eocd<0) throw new Error('Not a ZIP (.xlsx) file');
+  const count=view.getUint16(eocd+10,true), cdOff=view.getUint32(eocd+16,true);
+  const entries={}; let p=cdOff;
+  for(let n=0;n<count;n++){
+    if(view.getUint32(p,true)!==0x02014b50) break;
+    const method=view.getUint16(p+10,true), compSize=view.getUint32(p+20,true), nameLen=view.getUint16(p+28,true), extraLen=view.getUint16(p+30,true), commentLen=view.getUint16(p+32,true), localOff=view.getUint32(p+42,true);
+    const name=new TextDecoder().decode(new Uint8Array(buf, p+46, nameLen));
+    const localNameLen=view.getUint16(localOff+26,true), localExtraLen=view.getUint16(localOff+28,true);
+    const start=localOff+30+localNameLen+localExtraLen;
+    let data;
+    if(method===0) data=new Uint8Array(buf,start,compSize);
+    else if(method===8){
+      if(!window.DecompressionStream) throw new Error('DecompressionStream not supported in this browser');
+      const stream=new Blob([new Uint8Array(buf,start,compSize)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      const parts=[]; let total=0;
+      for await (const chunk of stream){ parts.push(chunk); total+=chunk.length; }
+      data=new Uint8Array(total); let off=0; for(const p of parts){ data.set(p,off); off+=p.length; }
+    } else throw new Error('Unsupported ZIP compression method '+method);
+    entries[name]=data; p+=46+nameLen+extraLen+commentLen;
+  }
+  return entries;
+}
+function parseSheetXML(xmlText,shared){
+  const doc=new DOMParser().parseFromString(xmlText,'application/xml');
+  return [...doc.querySelectorAll('row')].map(row=>{
+    const cells={};
+    [...row.querySelectorAll('c')].forEach(c=>{
+      const ref=c.getAttribute('r')||''; const col=ref.replace(/[0-9]+$/,'');
+      let val='';
+      if(c.getAttribute('t')==='s'){ const v=c.querySelector('v'); val=shared[parseInt(v?.textContent||'-1')]||''; }
+      else if(c.getAttribute('t')==='inlineStr'){ val=[...c.querySelectorAll('t')].map(t=>t.textContent).join(''); }
+      else { const v=c.querySelector('v'); val=v?v.textContent:''; const is=c.querySelector('is'); if(is) val=[...is.querySelectorAll('t')].map(t=>t.textContent).join(''); }
+      cells[col]=val;
+    });
+    const keys=Object.keys(cells).sort((a,b)=>{ const ca=[...a].reduce((x,ch)=>x+(ch.charCodeAt(0)-65),0), cb=[...b].reduce((x,ch)=>x+(ch.charCodeAt(0)-65),0); return ca-cb; });
+    return keys.map(k=>cells[k]);
+  });
+}
+const XLSX_ALIASES={
+  simplified:['simplified','vereenvoudigd','chinese','simplified chinese','simplified characters','simplified (chinese)','simp','simp.','hanzi','hanzi (simplified)'],
+  traditional:['traditional','traditioneel','traditional chinese','traditional characters','trad','trad.','hanzi (traditional)'],
+  pinyin:['pinyin','pin yin','pin','拼音'],
+  meaning:['meaning','english','engels','translation','vertaling','english meaning','betekenis','definition'],
+  deck:['deck','map','mapje','folder','deck name','mapnaam'],
+  hsk:['hsk','hsk level','level'],
+  tags:['tags','tag','labels'],
+  example_zh:['example_zh','example chinese','example','example sentence','voorbeeld','voorbeeld (chinees)','voorbeeld (chinese)'],
+  example_en:['example_en','example english','example english sentence','voorbeeld (engels)','voorbeeld (english)'],
+  notes:['notes','note','notities','opmerking','opmerkingen'],
+};
+function rowsToCards(rows){
+  if(!rows.length) return [];
+  const head=rows[0].map(h=>String(h||'').trim().toLowerCase());
+  const idx={}; head.forEach((h,i)=>{ for(const [key,aliases] of Object.entries(XLSX_ALIASES)){ if(aliases.includes(h)&&idx[key]===undefined) idx[key]=i; } });
+  const hasHeader=idx.simplified!==undefined||idx.meaning!==undefined||idx.pinyin!==undefined;
+  const start=hasHeader?1:0;
+  const get=(r,key)=>{ const i=idx[key]; return i===undefined?'':String(r[i]??'').trim(); };
+  const positional=r=>({simplified:r[0]||'',traditional:r[1]||'',pinyin:r[2]||'',meaning:r[3]||'',deck:r[4]||'',hsk:r[5]||'',tags:r[6]||'',example_zh:r[7]||'',example_en:r[8]||'',notes:r[9]||''});
+  return rows.slice(start).filter(r=>r.some(v=>String(v||'').trim())).map(r=> hasHeader?{simplified:get(r,'simplified'),traditional:get(r,'traditional'),pinyin:get(r,'pinyin'),meaning:get(r,'meaning'),deck:get(r,'deck'),hsk:get(r,'hsk'),tags:get(r,'tags'),example_zh:get(r,'example_zh'),example_en:get(r,'example_en'),notes:get(r,'notes')} : positional(r));
+}
+async function parseXLSX(buffer){
+  const entries=await readZip(buffer);
+  let shared=[];
+  if(entries['xl/sharedStrings.xml']){ const d=new DOMParser().parseFromString(new TextDecoder().decode(entries['xl/sharedStrings.xml']),'application/xml'); shared=[...d.querySelectorAll('si')].map(si=>[...si.querySelectorAll('t')].map(t=>t.textContent).join('')); }
+  const sheetNames=Object.keys(entries).filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort();
+  if(!sheetNames.length) throw new Error('No worksheet found in this .xlsx file');
+  return rowsToCards(parseSheetXML(new TextDecoder().decode(entries[sheetNames[0]]),shared));
+}
+document.getElementById('importXlsx').addEventListener('click',async()=>{
+  const msg=document.getElementById('xlsxMsg'); const f=document.getElementById('xlsxFile').files?.[0];
+  if(!f){ msg.textContent='Choose an .xlsx file first.'; return; }
+  try{ importCards(await parseXLSX(await f.arrayBuffer()),msg); }catch(e){ msg.textContent='Excel import failed: '+e.message; }
+});
 document.getElementById('themeBtn').addEventListener('click',()=>{ state.settings.theme=state.settings.theme==='dark'?'light':'dark'; save(); document.body.classList.toggle('dark',state.settings.theme==='dark'); });
 
 // init
 fillDeckSelects();
-document.getElementById('studyDeck').value=state.settings.selectedDeck||'all';
-document.getElementById('showPinyinFront').checked=state.settings.showPinyinFront;
-document.getElementById('showMeaningFront').checked=state.settings.showMeaningFront;
+document.getElementById('frontField').value=state.settings.frontField;
+document.getElementById('frontExtra').value=state.settings.frontExtra;
+document.getElementById('backField').value=state.settings.backField;
+document.getElementById('backExtra').value=state.settings.backExtra;
 document.getElementById('scriptPref').value=state.settings.script;
 document.getElementById('newPerDay').value=state.settings.newPerDay;
 document.body.classList.toggle('dark',state.settings.theme==='dark');
