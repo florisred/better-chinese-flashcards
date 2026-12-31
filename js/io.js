@@ -33,7 +33,7 @@ function exportJSONPayload(decks,cards){
   const progress=document.getElementById('exportProgress')?.checked ?? true;
   const meta=document.getElementById('exportDeckMeta')?.checked ?? true;
   return {
-    decks: meta ? decks.map(d=>({id:d.id,name:d.name,desc:d.desc||'',archived:!!d.archived})) : [],
+    decks: meta ? decks.map(d=>({id:d.id,name:d.name,desc:d.desc||'',archived:!!d.archived,dueDate:parseDeckDueDate(d.dueDate)})) : [],
     cards: cards.map(c=>{ if(progress) return c; const {state, ...rest}=c; return {...rest, deck:deckName(c.deckId)}; }),
   };
 }
@@ -124,7 +124,7 @@ function importCards(list,msgEl,opts,decksMeta){
     decksMeta.forEach(d=>{
       if(!isSafeId(d.id)) return; // imported deck ids must be safe identifiers
       if(!state.decks.some(x=>x.id===d.id) && (refIds.has(d.id) || refNames.has(String(d.name||'').trim().toLowerCase())))
-        state.decks.push({id:d.id,name:d.name,desc:d.desc||'',archived:!!d.archived});
+        state.decks.push({id:d.id,name:d.name,desc:d.desc||'',archived:!!d.archived,dueDate:parseDeckDueDate(d.dueDate)});
     });
   }
   let newDeckId=null, newDeckNameUsed='';
@@ -202,6 +202,7 @@ document.getElementById('previewJson').addEventListener('click',()=>{
 function restoreBackup(data){
   if(!isValidState({decks:data.decks,cards:data.cards,settings:data.settings,log:Array.isArray(data.log)?data.log:[],sessions:[]})) return;
   state.decks=data.decks.filter(d=>isSafeId(d.id));
+  normalizeDeckDueDates(state.decks);
   state.cards=data.cards.filter(c=>isSafeId(c.id) && validImportedState(c.state));
   state.settings=normalizeSettings({...state.settings, ...data.settings});
   state.log=Array.isArray(data.log)?data.log:[];

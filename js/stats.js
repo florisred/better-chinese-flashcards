@@ -187,8 +187,8 @@ const STAT_PANELS=[
    }).sort((a,b)=>b.due-a.due);
    const largest=rows.sort((a,b)=>b.cs.length-a.cs.length)[0];
    const best=rows.filter(r=>r.cs.length>=5).sort((a,b)=>(b.mast/b.cs.length)-(a.mast/a.cs.length))[0];
-   return `<table class="stat-table"><thead><tr><th>Deck</th><th>Cards</th><th>Due</th><th>Overdue</th><th>New</th><th>Mastered</th><th>Avg ease</th><th>Avg reps</th><th>Lapses</th><th>Last review</th></tr></thead>
-   <tbody>${rows.map(r=>`<tr><td><b>${escHtml(r.deck.name)}</b>${r.deck.archived?' <span class="badge">archived</span>':''}</td><td>${r.cs.length}</td><td>${r.due}</td><td>${r.overdue}</td><td>${r.nw}</td><td>${pct(r.mast,r.cs.length)} (${r.mast})</td><td>${r.rev.length?r.rev.map(c=>c.state.ease).reduce((a,b)=>a+b,0)/r.rev.length:'—'}</td><td>${r.cs.length?avgOf(r.cs.map(c=>c.state.reps)).toFixed(1):'—'}</td><td>${r.lapses}</td><td>${r.last?fmtDue(r.last):'—'}</td></tr>`).join('')}</tbody></table>
+   return `<table class="stat-table"><thead><tr><th>Deck</th><th>Cards</th><th>Due</th><th>Overdue</th><th>New</th><th>Mastered</th><th>Avg ease</th><th>Avg reps</th><th>Lapses</th><th>Deck due date</th><th>Last review</th></tr></thead>
+   <tbody>${rows.map(r=>`<tr><td><b>${escHtml(r.deck.name)}</b>${r.deck.archived?' <span class="badge">archived</span>':''}</td><td>${r.cs.length}</td><td>${r.due}</td><td>${r.overdue}</td><td>${r.nw}</td><td>${pct(r.mast,r.cs.length)} (${r.mast})</td><td>${r.rev.length?r.rev.map(c=>c.state.ease).reduce((a,b)=>a+b,0)/r.rev.length:'—'}</td><td>${r.cs.length?avgOf(r.cs.map(c=>c.state.reps)).toFixed(1):'—'}</td><td>${r.lapses}</td><td>${escHtml(deckDueInfo(r.deck)?.text||'—')}</td><td>${r.last?fmtDue(r.last):'—'}</td></tr>`).join('')}</tbody></table>
    <p class="stat-note">Largest deck: ${largest?escHtml(largest.deck.name)+' ('+largest.cs.length+')':'—'} · Highest mastered share (≥5 cards): ${best?escHtml(best.deck.name)+' ('+pct(best.mast,best.cs.length)+')':'—'} · Most due: ${rows[0]?escHtml(rows[0].deck.name)+' ('+rows[0].due+')':'—'}.</p>`;
  }},
  {id:'hsk',group:'Mastery',title:'By HSK level',render(d){

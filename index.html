@@ -162,7 +162,8 @@
 <section id="view-decks">
   <div class="cardbox" style="margin-bottom:16px">
     <h2>Create a deck (folder)</h2>
-    <form id="deckForm" class="flex"><input id="newDeckName" placeholder="e.g. Mandarin for travel" style="flex:1;min-width:220px"><input id="newDeckDesc" placeholder="Description (optional)" style="flex:1;min-width:220px"><button class="primary">Create deck</button></form>
+    <form id="deckForm" class="flex"><input id="newDeckName" placeholder="e.g. Mandarin for travel" style="flex:1;min-width:220px"><input id="newDeckDesc" placeholder="Description (optional)" style="flex:1;min-width:220px"><label class="small">Due date (optional)<input id="newDeckDue" type="date" style="width:auto" aria-label="Due date for new deck"></label><button class="primary">Create deck</button></form>
+    <p class="muted small">Due date is a deadline reminder (e.g. an exam) — it doesn't change card scheduling. You can change it later on each deck.</p>
     <div class="flex" style="margin-top:10px"><button class="secondary" id="studySelectedDecks">Study selected decks together</button><span class="muted small">Tick decks below to practise them in one mixed session.</span></div>
   </div>
   <div id="deckList"></div>
@@ -334,6 +335,7 @@
     <h2>Decks</h2>
     <ul>
       <li>Create decks, then tick the ones you want to study together — this is the only place deck selection happens; Study reads the same selection.</li>
+      <li>Set an optional <b>due date</b> when creating a deck (or edit it on the deck row) — e.g. for an exam. Decks are listed soonest-due first, and the date shows how many days remain or whether it is overdue. It is a reminder only; card scheduling is unchanged.</li>
       <li>Archive a deck to hide it from studying. Its cards stay safe.</li>
       <li>Delete a deck to remove the deck and all its cards — undo is available for 10 seconds. Rename a deck inline (no popup).</li>
     </ul>

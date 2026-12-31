@@ -6,6 +6,19 @@ function dayKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2
 const todayStr=()=>dayKey(new Date());
 function fmtDue(ts){ if(!ts) return '—'; const d=new Date(ts); return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }
 function statusOf(c){ if(c.state.reps===0) return 'new'; if(c.state.interval>=21) return 'mastered'; if(c.state.interval>0 && c.state.interval<21) return 'review'; return 'learning'; }
+// Deck due date: optional YYYY-MM-DD deadline (e.g. an exam). Stored as
+// deck.dueDate (string or null); never affects card scheduling.
+function parseDeckDueDate(v){ if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)) return null; const t=Date.parse(v+'T00:00:00'); return Number.isFinite(t)?v:null; }
+function deckDueInfo(d){
+  const v=parseDeckDueDate(d&&d.dueDate); if(!v) return null;
+  const due=new Date(v+'T00:00:00'); const today=new Date(); today.setHours(0,0,0,0);
+  const days=Math.round((due-today)/86400000);
+  const fmt=due.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  if(days===0) return {date:v,days,text:`Due ${fmt} (today)`};
+  if(days>0) return {date:v,days,text:`Due ${fmt} (in ${days} day${days>1?'s':''})`};
+  return {date:v,days,text:`Due ${fmt} (overdue by ${-days} day${-days>1?'s':''})`};
+}
+function normalizeDeckDueDates(decks){ (decks||[]).forEach(d=>{ if(d) d.dueDate=parseDeckDueDate(d.dueDate); }); }
 
 const SEED_DECKS=[
  {id:'hs1',name:'HSK 1',desc:'80 core words (starter subset)'},
@@ -220,6 +233,7 @@ function normalizeSettings(s){
   st.statsScope=st.statsScope||'all';
   if(!Array.isArray(st.statsPanels)) st.statsPanels=null; // null = show every panel
   s.sessions=Array.isArray(s.sessions)?s.sessions:[];
+  normalizeDeckDueDates(s.decks);
   // Older log entries only had reviews/correct; give them grade fields so stats can
   // distinguish them from the new grade-level logging without inventing data.
   (s.log||[]).forEach(e=>{ e.again=e.again||0; e.hard=e.hard||0; e.good=e.good||0; e.easy=e.easy||0; });

@@ -13,9 +13,9 @@ function extract(name){
   throw new Error('missing '+name);
 }
 const aliases=(()=>{ for(const src of jsFiles){ const s=src.indexOf('const XLSX_ALIASES='), e=src.indexOf('};',s)+2; if(s>=0) return src.slice(s,e); } throw new Error('missing XLSX_ALIASES'); })();
-const src=[aliases,extract('nextInterval'),extract('medianOf'),extract('parseCSV'),extract('isSafeId'),extract('validImportedState'),extract('colLetter'),extract('rowsToCards')].join('\n');
-const factory=new Function(src+'; return {nextInterval,medianOf,parseCSV,isSafeId,validImportedState,colLetter,rowsToCards};');
-const {nextInterval,medianOf,parseCSV,isSafeId,validImportedState,colLetter,rowsToCards}=factory();
+const src=[aliases,extract('nextInterval'),extract('medianOf'),extract('parseCSV'),extract('isSafeId'),extract('validImportedState'),extract('colLetter'),extract('rowsToCards'),extract('parseDeckDueDate'),extract('deckDueInfo')].join('\n');
+const factory=new Function(src+'; return {nextInterval,medianOf,parseCSV,isSafeId,validImportedState,colLetter,rowsToCards,parseDeckDueDate,deckDueInfo};');
+const {nextInterval,medianOf,parseCSV,isSafeId,validImportedState,colLetter,rowsToCards,parseDeckDueDate,deckDueInfo}=factory();
 let fails=0;
 function check(name,cond){ if(!cond){ fails++; console.error('FAIL',name); } else console.log('ok',name); }
 check('again new =1', nextInterval({state:{reps:0,interval:0,ease:2.5}},'again')===1);
@@ -38,5 +38,10 @@ check('rowsToCards headerless', rowsToCards([['你好','你好','nǐ hǎo','hell
 check('safe id', isSafeId('abc-1_2') && !isSafeId('x"<script>') && !isSafeId(''));
 check('valid state', validImportedState({reps:1,ease:2.5,interval:3,due:1,lapses:0}) && !validImportedState({reps:'x',ease:2,interval:1,due:1,lapses:0}));
 check('colLetter AA', colLetter(26)==='AA' && colLetter(0)==='A');
+check('due date valid', parseDeckDueDate('2026-01-15')==='2026-01-15');
+check('due date invalid rejected', parseDeckDueDate('15/01/2026')===null && parseDeckDueDate('')===null && parseDeckDueDate(null)===null && parseDeckDueDate('2026-13-01')===null);
+const todayKey=(()=>{const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
+check('due today', deckDueInfo({dueDate:todayKey})?.text.includes('(today)'));
+check('due no date', deckDueInfo({})===null && deckDueInfo({dueDate:'bogus'})===null);
 if(fails) process.exit(1);
 console.log('All tests passed');
