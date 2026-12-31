@@ -13,9 +13,10 @@ function extract(name){
   throw new Error('missing '+name);
 }
 const aliases=(()=>{ for(const src of jsFiles){ const s=src.indexOf('const XLSX_ALIASES='), e=src.indexOf('};',s)+2; if(s>=0) return src.slice(s,e); } throw new Error('missing XLSX_ALIASES'); })();
-const src=[aliases,extract('nextInterval'),extract('medianOf'),extract('parseCSV'),extract('isSafeId'),extract('validImportedState'),extract('colLetter'),extract('rowsToCards'),extract('parseDeckDueDate'),extract('deckDueInfo')].join('\n');
-const factory=new Function(src+'; return {nextInterval,medianOf,parseCSV,isSafeId,validImportedState,colLetter,rowsToCards,parseDeckDueDate,deckDueInfo};');
-const {nextInterval,medianOf,parseCSV,isSafeId,validImportedState,colLetter,rowsToCards,parseDeckDueDate,deckDueInfo}=factory();
+const seedFixes=(()=>{ for(const src of jsFiles){ const s=src.indexOf('const SEED_PINYIN_FIXES='), e=src.indexOf('];',s)+2; if(s>=0) return src.slice(s,e); } throw new Error('missing SEED_PINYIN_FIXES'); })();
+const src=[aliases,seedFixes,extract('nextInterval'),extract('medianOf'),extract('parseCSV'),extract('isSafeId'),extract('validImportedState'),extract('colLetter'),extract('rowsToCards'),extract('parseDeckDueDate'),extract('deckDueInfo'),extract('fixSeedPinyin')].join('\n');
+const factory=new Function(src+'; return {nextInterval,medianOf,parseCSV,isSafeId,validImportedState,colLetter,rowsToCards,parseDeckDueDate,deckDueInfo,fixSeedPinyin};');
+const {nextInterval,medianOf,parseCSV,isSafeId,validImportedState,colLetter,rowsToCards,parseDeckDueDate,deckDueInfo,fixSeedPinyin}=factory();
 let fails=0;
 function check(name,cond){ if(!cond){ fails++; console.error('FAIL',name); } else console.log('ok',name); }
 check('again new =1', nextInterval({state:{reps:0,interval:0,ease:2.5}},'again')===1);
@@ -43,5 +44,7 @@ check('due date invalid rejected', parseDeckDueDate('15/01/2026')===null && pars
 const todayKey=(()=>{const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
 check('due today', deckDueInfo({dueDate:todayKey})?.text.includes('(today)'));
 check('due no date', deckDueInfo({})===null && deckDueInfo({dueDate:'bogus'})===null);
+check('seed pinyin fixed on exact old entry', (()=>{ const s={cards:[{simplified:'电脑',pinyin:'diǎnǎo'}]}; fixSeedPinyin(s); return s.cards[0].pinyin==='diànnǎo'; })());
+check('seed pinyin untouched when user edited', (()=>{ const s={cards:[{simplified:'电脑',pinyin:'diànǎo'},{simplified:'牛奶',pinyin:'niǔnǎi'}]}; fixSeedPinyin(s); return s.cards[0].pinyin==='diànǎo' && s.cards[1].pinyin==='niǔnǎi'; })());
 if(fails) process.exit(1);
 console.log('All tests passed');

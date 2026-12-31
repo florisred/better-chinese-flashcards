@@ -111,7 +111,7 @@ const SEED_CARDS=[
  ['hs2','医生','醫生','yīshēng','doctor','2','医生给我看病。','The doctor examines me.'],
  ['hs2','医院','醫院','yīyuàn','hospital','2','我去医院看病。','I go to the hospital.'],
  ['hs2','工作','工作','gōngzuò','work; job','2','我每天工作。','I work every day.'],
- ['hs2','电脑','電腦','diǎnǎo','computer','2','我用电脑写信。','I use a computer to write letters.'],
+ ['hs2','电脑','電腦','diànnǎo','computer','2','我用电脑写信。','I use a computer to write letters.'],
  ['hs2','手机','手機','shǒujī','mobile phone','2','我用手机打电话。','I use my phone to call.'],
  ['hs2','电视','電視','diànshì','television','2','我晚上看电视。','I watch TV in the evening.'],
  ['hs2','电影','電影','diànyǐng','movie','2','我们看电影。','We watch a movie.'],
@@ -130,7 +130,7 @@ const SEED_CARDS=[
  ['hs2','钱包','錢包','qiánbāo','wallet','2','我的钱包不见了。','My wallet is missing.'],
  ['hs2','衣服','衣服','yīfu','clothes','2','我买一件衣服。','I buy a piece of clothing.'],
  ['hs2','鞋','鞋','xié','shoes','2','我的鞋子很大。','My shoes are big.'],
- ['hs2','眼睛','眼睛','yǎnjīng','eyes','2','她的眼睛很美。','Her eyes are beautiful.'],
+ ['hs2','眼睛','眼睛','yǎnjing','eyes','2','她的眼睛很美。','Her eyes are beautiful.'],
  ['hs2','手','手','shǒu','hand','2','我的手很冷。','My hands are cold.'],
  ['hs2','头','頭','tóu','head','2','我头痛。','I have a headache.'],
  ['hs2','头发','頭髮','tóufà','hair','2','她的头发很长。','Her hair is long.'],
@@ -144,11 +144,11 @@ const SEED_CARDS=[
  ['hs2','妈妈','媽媽','māma','mom','2','我妈妈做饭。','My mom cooks.'],
  ['hs2','爷爷','爺爺','yéye','grandfather','2','我爷爷住在北京。','My grandfather lives in Beijing.'],
  ['hs2','奶奶','奶奶','nǎinai','grandmother','2','我奶奶很慈祥。','My grandmother is kind.'],
- ['hs2','妻子','妻子','qīzǐ','wife','2','',''],
+ ['hs2','妻子','妻子','qīzi','wife','2','',''],
  ['hs2','丈夫','丈夫','zhàngfǔ','husband','2','',''],
  ['hs2','结婚','結婚','jiéhūn','to marry','2','他们结婚了。','They got married.'],
  ['hs2','咖啡','咖啡','kāfēi','coffee','2','我喝咖啡。','I drink coffee.'],
- ['hs2','牛奶','牛奶','niúrǔ','milk','2','我喝牛奶。','I drink milk.'],
+ ['hs2','牛奶','牛奶','niúnǎi','milk','2','我喝牛奶。','I drink milk.'],
  ['hs2','面条','麵條','miàntiáo','noodles','2','我吃面条。','I eat noodles.'],
  ['hs2','米饭','米飯','mǐfàn','rice','2','我吃米饭。','I eat rice.'],
  ['hs2','水','水','shuǐ','water','2','喝水。','Drink water.'],
@@ -161,7 +161,7 @@ const SEED_CARDS=[
  ['hs2','房子','房子','fángzi','house','2','这是一间房子。','This is a house.'],
  ['hs2','楼','樓','lú','building','2','这栋楼很高。','This building is tall.'],
  ['hs2','门','門','mén','door; gate','2','门开了。','The door opened.'],
- ['hs2','窗口','窗口','chāngkǒu','window','2','窗口开了。','The window opened.'],
+ ['hs2','窗口','窗口','chuāngkǒu','window','2','窗口开了。','The window opened.'],
  ['hs2','桌子','桌子','zhuōzi','table','2','书在桌子上。','The book is on the table.'],
  ['hs2','椅子','椅子','yǐzi','chair','2','请坐椅子。','Please sit on the chair.'],
  ['hs2','床','床','chuáng','bed','2','我睡在床上。','I sleep on the bed.'],
@@ -240,6 +240,24 @@ function normalizeSettings(s){
   return s;
 }
 let loadWarning=false;
+// Seed pinyin corrections for saved data: only fix a card when both its
+// simplified text and its pinyin exactly match an old wrong seed entry.
+// User-edited pinyin (or text) never matches, so it is never overwritten.
+const SEED_PINYIN_FIXES=[
+ ['电脑','diǎnǎo','diànnǎo'],
+ ['牛奶','niúrǔ','niúnǎi'],
+ ['窗口','chāngkǒu','chuāngkǒu'],
+ ['妻子','qīzǐ','qīzi'],
+ ['眼睛','yǎnjīng','yǎnjing'],
+];
+function fixSeedPinyin(s){
+  if(!s||!Array.isArray(s.cards)) return s;
+  for(const c of s.cards){
+    const fix=SEED_PINYIN_FIXES.find(([simp,old])=>c.simplified===simp && c.pinyin===old);
+    if(fix) c.pinyin=fix[2];
+  }
+  return s;
+}
 function isValidState(s){ return s && Array.isArray(s.decks) && Array.isArray(s.cards) && s.settings && typeof s.settings==='object' && Array.isArray(s.log) && s.cards.every(c=>c && typeof c.id==='string' && c.state && typeof c.state==='object'); }
 function load(){
   // Electron: file-backed store via the preload bridge (window.store).
@@ -247,18 +265,18 @@ function load(){
   if(typeof window!=='undefined' && window.store && window.store.load){
     let raw=null; try{ raw=window.store.load(); }catch(e){}
     if(typeof raw==='string' && raw){
-      try{ const parsed=JSON.parse(raw); if(isValidState(parsed)) return normalizeSettings(parsed); loadWarning=true; }catch(e){ loadWarning=true; }
+      try{ const parsed=JSON.parse(raw); if(isValidState(parsed)) return normalizeSettings(fixSeedPinyin(parsed)); loadWarning=true; }catch(e){ loadWarning=true; }
       // Preserve the corrupt payload before reseeding — never silently overwrite it.
       try{ window.store.backupCorrupt(raw); }catch(e){}
     } else {
       // No file yet: one-time migration from the legacy localStorage key.
-      try{ const legacy=localStorage.getItem(LS_KEY); if(legacy){ const parsed=JSON.parse(legacy); if(isValidState(parsed)){ const s=normalizeSettings(parsed); try{ window.store.save(JSON.stringify(s)); }catch(e){} return s; } } }catch(e){}
+      try{ const legacy=localStorage.getItem(LS_KEY); if(legacy){ const parsed=JSON.parse(legacy); if(isValidState(parsed)){ const s=normalizeSettings(fixSeedPinyin(parsed)); try{ window.store.save(JSON.stringify(s)); }catch(e){} return s; } } }catch(e){}
     }
     const s=seedState(); try{ window.store.save(JSON.stringify(s)); }catch(e){} return s;
   }
   // Plain-browser fallback (opening index.html directly): localStorage.
   let raw=null; try{ raw=localStorage.getItem(LS_KEY); }catch(e){}
-  if(raw){ try{ const parsed=JSON.parse(raw); if(isValidState(parsed)) return normalizeSettings(parsed); loadWarning=true; }catch(e){ loadWarning=true; }
+  if(raw){ try{ const parsed=JSON.parse(raw); if(isValidState(parsed)) return normalizeSettings(fixSeedPinyin(parsed)); loadWarning=true; }catch(e){ loadWarning=true; }
     try{ localStorage.setItem(LS_KEY+'-backup',raw); }catch(e){} }
   const s=seedState(); try{ localStorage.setItem(LS_KEY,JSON.stringify(s)); }catch(e){} return s; }
 let state=load();
