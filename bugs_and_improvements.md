@@ -1,6 +1,6 @@
 # Bugs & improvements — Better Chinese Flashcards
 
-Status: **inventory only, no fixes applied.** This file was produced during the Docs-page pass (see the Docs tab in `index.html`). The next chat should work through this list as a dedicated bugfixing session, verifying each item before changing code.
+Status: **fixed in the 2026-12-31 debug/improvement run** (verified with `npm test` — 17 checks — and a real browser: flip/grade, XSS escaping, delete-undo, inline rename). All 26 items below were addressed; see `git log` for the commit. Two judgement calls: corrupt-state reseed happens automatically but keeps a `…-backup` copy and shows a warning (no confirmation gate, so a broken stored state cannot block first launch); deck/card deletion still asks `confirm()` first, then offers a 10-second Undo bar.
 
 Severity guide: **High** = data loss / security / wrong data; **Medium** = confusing or silently wrong behaviour; **Low** = cosmetic / edge-case / polish.
 

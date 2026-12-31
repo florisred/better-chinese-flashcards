@@ -148,7 +148,8 @@ kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border
     <button data-view="import">Import / Export</button>
     <button data-view="docs">Docs</button>
   </nav>
-  <div class="flex"><span class="pill" id="duePill">Due: 0</span><span class="pill" id="totalPill">Cards: 0</span><button class="secondary" id="themeBtn">Dark / Light</button></div>
+  <div class="flex"><span class="pill" id="duePill">Due: 0</span><span class="pill" id="totalPill">Cards: 0</span><span class="pill" id="saveWarn" hidden style="background:#f3d9d4;color:#7a2018">⚠ Save failed — changes may not persist</span><span class="pill" id="loadWarn" hidden style="background:#f3d9d4;color:#7a2018">⚠ Stored data was corrupt — a backup was saved and fresh seeds were loaded</span><button class="secondary" id="themeBtn">Dark / Light</button></div>
+  <div id="undoBar" hidden style="margin:10px 18px;padding:10px 14px;background:var(--soft);border:1px solid var(--border);border-radius:10px"><span id="undoText"></span> <button class="secondary" id="undoBtn">Undo</button></div>
 </header>
 
 <main>
@@ -365,7 +366,8 @@ kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border
         <label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0"><input type="checkbox" id="exportProgress" checked style="width:auto"> Include review progress (JSON only)</label>
         <label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0"><input type="checkbox" id="exportDeckMeta" checked style="width:auto"> Include deck metadata (JSON only)</label>
       </div>
-      <div class="flex" style="margin-top:10px"><button class="primary" id="exportXlsx">Download Excel (.xlsx)</button><button class="secondary" id="exportJson">Download JSON</button><button class="secondary" id="exportCsv">Download CSV</button></div>
+      <div class="flex" style="margin-top:10px"><button class="primary" id="exportXlsx">Download Excel (.xlsx)</button><button class="secondary" id="exportJson">Download JSON</button><button class="secondary" id="exportCsv">Download CSV</button><button class="secondary" id="exportBackup">Download full backup (settings + history)</button></div>
+      <p class="muted small">The full backup also restores settings, review log and session history when imported.</p>
       <div class="muted small" id="exportMsg"></div>
     </div>
     <div class="cardbox">
@@ -425,7 +427,7 @@ kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border
       <li>Presets set the front and back in one click — for example, Chinese on the front and English plus Pinyin on the back. There are also 3-sided presets (e.g. Chinese → Pinyin → English).</li>
       <li>Click the card, or press <kbd>Space</kbd> or <kbd>Enter</kbd>, to flip it (in 3-sided mode, to reveal the next side).</li>
       <li>Grade with Again, Hard, Good or Easy (keys <kbd>1</kbd>–<kbd>4</kbd>). Each button shows how soon the card will come back.</li>
-      <li>The 🔊 button reads the Simplified form aloud, and Edit on the back edits that card.</li>
+      <li>The 🔊 button reads the card aloud in the script you selected, and Edit on the back edits that card. Clicking a revealed card goes back one side.</li>
     </ul>
   </div>
 
@@ -444,7 +446,7 @@ kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border
     <h2>Browse</h2>
     <ul>
       <li>Find any card by searching, or by filtering on deck and status.</li>
-      <li>Edit, delete or listen to a card from its row.</li>
+      <li>Edit, delete or listen to a card from its row. Deleted cards can be undone for 10 seconds. Archived decks are hidden from Browse, just like in Study.</li>
       <li>Cards are listed in due-date order, so the most overdue cards come first.</li>
     </ul>
   </div>
@@ -462,7 +464,7 @@ kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border
     <ul>
       <li>Create decks, then tick the ones you want to study together.</li>
       <li>Archive a deck to hide it from studying. Its cards stay safe.</li>
-      <li>Delete a deck to remove the deck and all its cards.</li>
+      <li>Delete a deck to remove the deck and all its cards — undo is available for 10 seconds. Rename a deck inline (no popup).</li>
     </ul>
   </div>
 
@@ -492,15 +494,16 @@ kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border
     <h2>Import / Export</h2>
     <ul>
       <li>To export, choose decks, then download one combined file or one file per deck, as Excel, JSON or CSV.</li>
-      <li>To import, preview the file first, choose which decks to import, then choose where the cards go and what to do with duplicates.</li>
-      <li>Excel, JSON and CSV files are supported. Use the sample files to see the format.</li>
+      <li>To import, preview the file first, choose which decks to import, then choose where the cards go and what to do with duplicates. Cards with no matching deck are skipped, not silently filed into the first deck. Tags are comma-separated (spaces inside a tag are kept).</li>
+      <li>Excel (all sheets), JSON and CSV files are supported. Use the sample files to see the format.</li>
+      <li><b>Full backup:</b> “Download full backup” saves settings, review history and sessions too. Importing a backup restores all of it, replacing current data.</li>
     </ul>
   </div>
 
   <div class="cardbox docs-section" id="docs-settings">
     <h2>Settings</h2>
     <ul>
-      <li>Your cards and progress are saved automatically in your browser.</li>
+      <li>Your cards and progress are saved automatically in your browser. If stored data is corrupt, a backup copy is kept and fresh seeds load with a warning banner.</li>
       <li>Use Dark / Light in the header to switch themes.</li>
     </ul>
   </div>
@@ -522,7 +525,7 @@ function fmtDue(ts){ if(!ts) return '—'; const d=new Date(ts); return d.toLoca
 function statusOf(c){ if(c.state.reps===0) return 'new'; if(c.state.interval>=21) return 'mastered'; if(c.state.interval>0 && c.state.interval<21) return 'review'; return 'learning'; }
 
 const SEED_DECKS=[
- {id:'hs1',name:'HSK 1',desc:'The first 150 core words'},
+ {id:'hs1',name:'HSK 1',desc:'80 core words (starter subset)'},
  {id:'hs2',name:'HSK 2',desc:'Travel, daily life and basic verbs'},
  {id:'phrases',name:'Common phrases',desc:'Greetings, shopping and everyday expressions'},
 ];
@@ -711,7 +714,8 @@ function normalizeSettings(s){
   st.script=st.script||'both';
   st.frontField=st.frontField||'chinese';
   st.backField=st.backField||'english';
-  st.frontExtra=st.frontExtra||(st.showPinyinFront?'pinyin':(st.showMeaningFront?'english':'none'));
+  if(!st.frontExtra && st.showPinyinFront && st.showMeaningFront){ st.frontField='pinyin'; st.frontExtra='english'; }
+  else if(!st.frontExtra) st.frontExtra=st.showPinyinFront?'pinyin':(st.showMeaningFront?'english':'none');
   st.backExtra=st.backExtra||'pinyin';
   st.newPerDay=st.newPerDay||20; st.theme=st.theme||'light';
   // Legacy states could store an extra equal to its own main; coerce to none
@@ -738,9 +742,18 @@ function normalizeSettings(s){
   (s.log||[]).forEach(e=>{ e.again=e.again||0; e.hard=e.hard||0; e.good=e.good||0; e.easy=e.easy||0; });
   return s;
 }
-function load(){ try{ const raw=localStorage.getItem(LS_KEY); if(raw) return normalizeSettings(JSON.parse(raw)); }catch(e){} const s=seedState(); try{ localStorage.setItem(LS_KEY,JSON.stringify(s)); }catch(e){} return s; }
+let loadWarning=false;
+function isValidState(s){ return s && Array.isArray(s.decks) && Array.isArray(s.cards) && s.settings && typeof s.settings==='object' && Array.isArray(s.log) && s.cards.every(c=>c && typeof c.id==='string' && c.state && typeof c.state==='object'); }
+function load(){ let raw=null; try{ raw=localStorage.getItem(LS_KEY); }catch(e){}
+  if(raw){ try{ const parsed=JSON.parse(raw); if(isValidState(parsed)) return normalizeSettings(parsed); loadWarning=true; }catch(e){ loadWarning=true; }
+    // Preserve the corrupt payload before reseeding — never silently overwrite it.
+    try{ localStorage.setItem(LS_KEY+'-backup',raw); }catch(e){} }
+  const s=seedState(); try{ localStorage.setItem(LS_KEY,JSON.stringify(s)); }catch(e){} return s; }
 let state=load();
-function save(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(state)); }catch(e){} refreshHeader(); }
+function save(){ let ok=true; try{ localStorage.setItem(LS_KEY,JSON.stringify(state)); }catch(e){ ok=false; try{ localStorage.setItem(LS_KEY+'-secondary',JSON.stringify(state)); }catch(e2){} }
+  const w=document.getElementById('saveWarn'); if(w) w.hidden=ok;
+  if(loadWarning){ const lw=document.getElementById('loadWarn'); if(lw) lw.hidden=false; }
+  refreshHeader(); }
 function deckName(id){ const d=state.decks.find(d=>d.id===id); return d?d.name:'(deleted)'; }
 function isDue(c){ return c.state.due<=Date.now(); }
 
@@ -789,7 +802,7 @@ function renderDeckChips(){
   const allSel=isAllSelected();
   const count=id=>state.cards.filter(c=>c.deckId===id).length;
   const due=id=>state.cards.filter(c=>c.deckId===id && isDue(c)).length;
-  const chip=(value,label,active,extra)=>`<button class="chip${active?' active':''}" data-deck-chip="${value}" aria-pressed="${active}">${label}${extra?` <span class="chip-count">${extra}</span>`:''}</button>`;
+  const chip=(value,label,active,extra)=>`<button class="chip${active?' active':''}" data-deck-chip="${escHtml(value)}" aria-pressed="${active}">${escHtml(label)}${extra?` <span class="chip-count">${escHtml(extra)}</span>`:''}</button>`;
   container.innerHTML =
     chip('all','All decks',allSel,`${act.reduce((a,d)=>a+count(d.id),0)} cards`) +
     act.map(d=>chip(d.id,d.name,allSel||sel.includes(d.id),`${count(d.id)} · ${due(d.id)} due`)).join('') +
@@ -820,9 +833,9 @@ function fillDeckSelects(){
   ['browseDeck','fDeck'].forEach(id=>{
     const el=document.getElementById(id); if(!el) return;
     const prev=el.value||state.settings.selectedDeck;
-    el.innerHTML=opts.map(d=>`<option value="${d.id}">${d.name}</option>`).join('');
-    if(id==='fDeck') el.innerHTML=act.map(d=>`<option value="${d.id}">${d.name}</option>`).join('');
-    el.value = id==='fDeck' ? (act[0]?.id||'') : (opts.some(d=>d.id===prev) ? prev : 'all');
+    el.innerHTML=opts.map(d=>`<option value="${escHtml(d.id)}">${escHtml(d.name)}</option>`).join('');
+    if(id==='fDeck') el.innerHTML=act.map(d=>`<option value="${escHtml(d.id)}">${escHtml(d.name)}</option>`).join('');
+    el.value = (id==='fDeck' ? act.some(d=>d.id===prev) : opts.some(d=>d.id===prev)) ? prev : (id==='fDeck' ? (act[0]?.id||'') : 'all');
   });
   renderDeckChips();
 }
@@ -869,6 +882,12 @@ function buildQueue(){
   // Reviewed cards that are due come first; brand-new cards (reps === 0) are capped by new-per-day.
   const due=pool.filter(c=>c.state.reps>0 && c.state.due<=now).sort((a,b)=>a.state.due-b.state.due);
   const news=pool.filter(c=>c.state.reps===0).sort((a,b)=>a.createdAt-b.createdAt).slice(0,state.settings.newPerDay);
+  // Record an in-progress session before discarding it (rate() already records
+  // a completed queue, so only partial sessions need this).
+  if(state.session && state.session.done>0 && state.session.done<state.session.total){
+    state.sessions.push({date:dayKey(new Date()),done:state.session.done,total:state.session.total,correct:state.session.correct});
+    if(state.sessions.length>100) state.sessions=state.sessions.slice(-100);
+  }
   queue=[...due,...news]; qIndex=0; stage=0; state.session={done:0,total:queue.length,correct:0};
   currentCard=queue[0]||null;
   const qi=document.getElementById('queueInfo');
@@ -883,15 +902,15 @@ function displayScript(c){
 }
 function fieldLabel(f){ return {chinese:'Chinese',pinyin:'Pinyin',english:'English'}[f]||f; }
 function renderField(c,field){
-  if(field==='chinese'){ const d=displayScript(c); return `<div class="script">${d.main}</div>${d.alt?`<div class="alt">${state.settings.script==='traditional'?'Simplified: ':'Traditional: '}${d.alt}</div>`:''}`; }
-  if(field==='pinyin') return `<div class="pinyin">${c.pinyin||'—'}</div>`;
-  return `<div class="meaning">${c.meaning}</div>`;
+  if(field==='chinese'){ const d=displayScript(c); return `<div class="script">${escHtml(d.main)}</div>${d.alt?`<div class="alt">${state.settings.script==='traditional'?'Simplified: ':'Traditional: '}${escHtml(d.alt)}</div>`:''}`; }
+  if(field==='pinyin') return `<div class="pinyin">${escHtml(c.pinyin||'—')}</div>`;
+  return `<div class="meaning">${escHtml(c.meaning)}</div>`;
 }
 function renderExtra(c,field){
   if(!field||field==='none') return '';
-  if(field==='chinese'){ const d=displayScript(c); return `<div class="alt">${fieldLabel(field)}: ${d.main}</div>`; }
-  if(field==='pinyin') return c.pinyin?`<div class="alt">Pinyin: ${c.pinyin}</div>`:'' ;
-  return `<div class="alt">English: ${c.meaning}</div>`;
+  if(field==='chinese'){ const d=displayScript(c); return `<div class="alt">${fieldLabel(field)}: ${escHtml(d.main)}</div>`; }
+  if(field==='pinyin') return c.pinyin?`<div class="alt">Pinyin: ${escHtml(c.pinyin)}</div>`:'' ;
+  return `<div class="alt">English: ${escHtml(c.meaning)}</div>`;
 }
 function renderSide(c,primary,extra){
   return renderField(c,primary)+(extra&&extra!==primary?renderExtra(c,extra):'');
@@ -905,7 +924,7 @@ function renderStudy(){
   const area=document.getElementById('studyArea');
   const fill=document.getElementById('progressFill');
   if(!queue.length || qIndex>=queue.length){
-    area.innerHTML=`<div class="flash"><div class="big">Session complete 🎉</div><p class="muted">${state.session.total?`Reviewed ${state.session.done} of ${state.session.total} · ${state.session.correct} not Again`:'No cards due in the selected decks.'}</p><button class="flipbtn" onclick="buildQueue()">Study again / rebuild</button></div>`;
+    area.innerHTML=`<div class="flash"><div class="big">Session complete 🎉</div><p class="muted">${state.session.total?`Reviewed ${state.session.done} of ${state.session.total} · ${state.session.correct} not Again`:'No cards due in the selected decks.'}</p><button class="flipbtn" data-action="rebuild">Study again / rebuild</button></div>`;
     fill.style.width='100%'; return;
   }
   currentCard=queue[qIndex]; const c=currentCard;
@@ -916,34 +935,32 @@ function renderStudy(){
     : (stage===1 ? renderSide(c,state.settings.backField,state.settings.backExtra)
                   : renderSide(c,state.settings.frontField,state.settings.frontExtra));
   const finalExtras = final ? `
-    ${c.exampleZh?`<div class="example"><div class="zh">${c.exampleZh}</div><div class="en">${c.exampleEn||''}</div></div>`:''}
-    ${c.notes?`<p class="muted">${c.notes}</p>`:''}
+    ${c.exampleZh?`<div class="example"><div class="zh">${escHtml(c.exampleZh)}</div><div class="en">${escHtml(c.exampleEn||'')}</div></div>`:''}
+    ${c.notes?`<p class="muted">${escHtml(c.notes)}</p>`:''}
     <div class="flex" style="justify-content:center;margin-top:12px">
-      <button class="secondary" data-speak="${c.id}">🔊 Pronounce</button>
-      <button class="secondary" onclick="editCard('${c.id}')">Edit</button>
+      <button class="secondary" data-speak="${escHtml(c.id)}">🔊 Pronounce</button>
+      <button class="secondary" data-action="edit" data-id="${escHtml(c.id)}">Edit</button>
     </div>` : '';
   const stageLabel = state.settings.threeSided
     ? `Side ${stage+1} of 3 · ${fieldLabel(sideOrder()[stage])}`
     : (stage===1?'Back':'Front');
   area.innerHTML=`
     <div class="flash" id="flashCard">
-      <div class="meta">${deckName(c.deckId)} · Card ${qIndex+1} of ${queue.length} · ${stageLabel} · ${statusOf(c)}${c.hsk?' · HSK '+c.hsk:''}${c.tags.length?' · '+c.tags.join(', '):''}</div>
+      <div class="meta">${escHtml(deckName(c.deckId))} · Card ${qIndex+1} of ${queue.length} · ${stageLabel} · ${statusOf(c)}${c.hsk?' · HSK '+c.hsk:''}${c.tags.length?' · '+escHtml(c.tags.join(', ')):''}</div>
       ${body}
       ${finalExtras}
-      ${!final?`<button class="flipbtn" onclick="advanceStage()">${state.settings.threeSided?'Reveal next side':'Flip card'}</button>`:''}
+      ${!final?`<button class="flipbtn" data-action="advance">${state.settings.threeSided?'Reveal next side':'Flip card'}</button>`:''}
       ${final?`<div class="grades">
-        <button class="grade a" onclick="rate('again')">Again<small>${nextInterval(c,'again')}d</small></button>
-        <button class="grade h" onclick="rate('hard')">Hard<small>${nextInterval(c,'hard')}d</small></button>
-        <button class="grade g" onclick="rate('good')">Good<small>${nextInterval(c,'good')}d</small></button>
-        <button class="grade e" onclick="rate('easy')">Easy<small>${nextInterval(c,'easy')}d</small></button>
+        <button class="grade a" data-action="rate" data-grade="again">Again<small>${nextInterval(c,'again')}d</small></button>
+        <button class="grade h" data-action="rate" data-grade="hard">Hard<small>${nextInterval(c,'hard')}d</small></button>
+        <button class="grade g" data-action="rate" data-grade="good">Good<small>${nextInterval(c,'good')}d</small></button>
+        <button class="grade e" data-action="rate" data-grade="easy">Easy<small>${nextInterval(c,'easy')}d</small></button>
       </div>`:''}
     </div>`;
-  // Clicking anywhere on the card advances to the next side — but never when
-  // the click came from a button (grade buttons contain a <small> label, so
-  // tagName alone is not enough). Without the closest('button') check, a
-  // grade click bubbled to this listener after rate() reset stage, advancing
-  // the NEXT card.
-  document.getElementById('flashCard').addEventListener('click',e=>{ if(!final && !e.target.closest('button')) advanceStage(); });
+  // Clicking anywhere on the card toggles the stage (advance, or go back one
+  // stage if already revealed) — but never when the click came from a button
+  // (grade buttons contain a <small> label, so tagName alone is not enough).
+  document.getElementById('flashCard').addEventListener('click',e=>{ if(!e.target.closest('button')){ if(stage>0){ stage--; renderStudy(); } else advanceStage(); } });
 }
 function flipCard(){ advanceStage(); }
 function rate(g){ if(!currentCard) return; gradeCard(currentCard,g); qIndex++; stage=0; if(document.activeElement) document.activeElement.blur();
@@ -1036,15 +1053,32 @@ document.querySelectorAll('[data-preset]').forEach(btn=>btn.addEventListener('cl
   stage=0;
   save(); syncSideControls(); renderDeckChips(); renderStudy();
 }));
-document.getElementById('newPerDay').addEventListener('change',e=>{ state.settings.newPerDay=Math.min(100,Math.max(1,parseInt(e.target.value)||20)); e.target.value=state.settings.newPerDay; save(); buildQueue(); });
+document.getElementById('newPerDay').addEventListener('change',e=>{ const v=parseInt(e.target.value); state.settings.newPerDay=isNaN(v)?20:Math.min(100,Math.max(1,v)); e.target.value=state.settings.newPerDay; save(); buildQueue(); });
 // Pronunciation via delegation (card id only — no user text embedded in handlers).
 document.addEventListener('click',e=>{
   const btn=e.target.closest('[data-speak]'); if(!btn) return;
-  const card=state.cards.find(x=>x.id===btn.dataset.speak); if(card) speak(card.simplified);
+  const card=state.cards.find(x=>x.id===btn.dataset.speak); if(card) speak(displayScript(card).main);
+});
+// All dynamic buttons use data-action + delegation — no user/imported ids are
+// ever interpolated into inline handlers.
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('[data-action]'); if(!btn) return;
+  const a=btn.dataset.action;
+  if(a==='rebuild') buildQueue();
+  else if(a==='advance') advanceStage();
+  else if(a==='rate') rate(btn.dataset.grade);
+  else if(a==='edit') editCard(btn.dataset.id);
+  else if(a==='delete-card') deleteCard(btn.dataset.id);
+  else if(a==='study-deck') studyDeck(btn.dataset.id);
+  else if(a==='archive-deck') archiveDeck(btn.dataset.id);
+  else if(a==='rename-deck') renameDeck(btn.dataset.id);
+  else if(a==='delete-deck') deleteDeck(btn.dataset.id);
+  else if(a==='rename-save') saveRename(btn.dataset.id);
+  else if(a==='rename-cancel'){ renameDeckId=null; renderDecks(); }
 });
 document.addEventListener('keydown',e=>{
   if(!document.getElementById('view-study').classList.contains('active')) return;
-  if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+  if(['INPUT','TEXTAREA','SELECT','BUTTON'].includes(document.activeElement.tagName)) return;
   if(e.code==='Space'||e.key==='Enter'){ e.preventDefault(); if(!isFinalStage()) advanceStage(); }
   if(isFinalStage() && ['1','2','3','4'].includes(e.key)) rate(['again','hard','good','easy'][parseInt(e.key)-1]);
 });
@@ -1053,17 +1087,22 @@ document.addEventListener('keydown',e=>{
 function renderBrowse(){
   const q=document.getElementById('search').value.trim().toLowerCase();
   const deck=document.getElementById('browseDeck').value; const st=document.getElementById('browseStatus').value;
-  let rows=state.cards.slice().sort((a,b)=>a.state.due-b.state.due);
+  // Archived decks are hidden here too, matching the queue — pick an archived
+  // deck in Stats to see its cards.
+  let rows=state.cards.slice().filter(c=>{ const d=state.decks.find(x=>x.id===c.deckId); return d && !d.archived; }).sort((a,b)=>a.state.due-b.state.due);
   if(deck && deck!=='all') rows=rows.filter(c=>c.deckId===deck);
-  if(st) rows=rows.filter(c=> st==='due' ? isDue(c) : statusOf(c)===st);
+  if(st) rows=rows.filter(c=> st==='due' ? (c.state.reps>0 && isDue(c)) : statusOf(c)===st);
   if(q) rows=rows.filter(c=>[c.simplified,c.traditional,c.pinyin,c.meaning,c.tags.join(' '),deckName(c.deckId)].join(' ').toLowerCase().includes(q));
   document.getElementById('browseCount').textContent=rows.length+' card(s)';
   document.querySelector('#browseTable tbody').innerHTML=rows.map(c=>`<tr>
-    <td><b>${c.simplified}</b></td><td>${c.traditional}</td><td>${c.pinyin||'—'}</td><td>${c.meaning}</td>
-    <td>${deckName(c.deckId)}</td><td><span class="badge">${statusOf(c)}</span></td><td>${fmtDue(c.state.due)}</td>
-    <td><div class="flex"><button class="secondary" onclick="editCard('${c.id}')">Edit</button><button class="danger" onclick="deleteCard('${c.id}')">Delete</button><button class="secondary" data-speak="${c.id}">🔊</button></div></td></tr>`).join('') || '<tr><td colspan="8" class="empty">No cards match.</td></tr>';
+    <td><b>${escHtml(c.simplified)}</b></td><td>${escHtml(c.traditional)}</td><td>${escHtml(c.pinyin||'—')}</td><td>${escHtml(c.meaning)}</td>
+    <td>${escHtml(deckName(c.deckId))}</td><td><span class="badge">${statusOf(c)}</span></td><td>${fmtDue(c.state.due)}</td>
+    <td><div class="flex"><button class="secondary" data-action="edit" data-id="${escHtml(c.id)}">Edit</button><button class="danger" data-action="delete-card" data-id="${escHtml(c.id)}">Delete</button><button class="secondary" data-speak="${escHtml(c.id)}">🔊</button></div></td></tr>`).join('') || '<tr><td colspan="8" class="empty">No cards match.</td></tr>';
 }
-function deleteCard(id){ if(!confirm('Delete this card? This cannot be undone.')) return; state.cards=state.cards.filter(c=>c.id!==id); save(); renderBrowse(); if(queue) buildQueue(); }
+let undoSnapshot=null, undoTimer=null;
+function showUndo(text,restore){ undoSnapshot=restore; document.getElementById('undoText').textContent=text+' — Undo available for 10 seconds.'; document.getElementById('undoBar').hidden=false; clearTimeout(undoTimer); undoTimer=setTimeout(()=>{ document.getElementById('undoBar').hidden=true; undoSnapshot=null; },10000); }
+document.getElementById('undoBtn').addEventListener('click',()=>{ if(undoSnapshot) undoSnapshot(); document.getElementById('undoBar').hidden=true; undoSnapshot=null; });
+function deleteCard(id){ if(!confirm('Delete this card?')) return; const removed=state.cards.find(c=>c.id===id); if(!removed) return; state.cards=state.cards.filter(c=>c.id!==id); save(); renderBrowse(); if(queue) buildQueue(); showUndo('Card deleted',()=>{ state.cards.push(removed); save(); renderBrowse(); buildQueue(); }); }
 ['search','browseDeck','browseStatus'].forEach(id=>{ const el=document.getElementById(id); el.addEventListener('input',renderBrowse); el.addEventListener('change',renderBrowse); });
 
 // ---------- Add / Edit ----------
@@ -1073,7 +1112,9 @@ document.getElementById('cardForm').addEventListener('submit',e=>{
   e.preventDefault();
   const simp=document.getElementById('fSimp').value.trim(); const meaning=document.getElementById('fMeaning').value.trim();
   if(!simp||!meaning){ document.getElementById('formMsg').textContent='⚠ Simplified characters and meaning are required.'; return; }
-  const data={deckId:document.getElementById('fDeck').value||state.decks[0].id, simplified:simp,
+  const deckId=document.getElementById('fDeck').value||state.decks[0]?.id;
+  if(!deckId){ document.getElementById('formMsg').textContent='⚠ Create a deck first, then add a card.'; return; }
+  const data={deckId, simplified:simp,
     traditional:document.getElementById('fTrad').value.trim()||simp, pinyin:document.getElementById('fPinyin').value.trim(),
     meaning, hsk:parseInt(document.getElementById('fHsk').value)||null,
     tags:document.getElementById('fTags').value.split(',').map(s=>s.trim()).filter(Boolean),
@@ -1086,15 +1127,19 @@ document.getElementById('cardForm').addEventListener('submit',e=>{
 });
 
 // ---------- Decks ----------
+let renameDeckId=null;
 function renderDecks(){
   const sel=state.settings.selectedDecks||['all'];
   const row=(d,archived)=>{ const cards=state.cards.filter(c=>c.deckId===d.id); const due=cards.filter(isDue).length;
+    const heading=renameDeckId===d.id
+      ? `<div class="flex"><input id="renameInput" value="${escHtml(d.name)}" style="width:auto;flex:1" aria-label="Deck name"><button class="primary" data-action="rename-save" data-id="${escHtml(d.id)}">Save</button><button class="secondary" data-action="rename-cancel">Cancel</button></div>`
+      : `<h2>${escHtml(d.name)}${archived?' <span class="muted small">· Archived</span>':''}</h2>`;
     return `<div class="cardbox deckrow" style="margin-bottom:12px${archived?';opacity:.65':''}">
-      ${archived?`<div class="flex"><div><h2>${d.name} <span class="muted small">· Archived</span></h2><p class="muted small">${d.desc||''} · ${cards.length} cards · ${due} due</p></div></div>`
-      :`<label class="flex"><input type="checkbox" data-deck-check="${d.id}" style="width:auto" ${sel.includes('all')||sel.includes(d.id)?'checked':''}><div><h2>${d.name}</h2><p class="muted small">${d.desc||''} · ${cards.length} cards · ${due} due</p></div></label>`}
-      <div class="flex">${archived?`<button class="secondary" onclick="archiveDeck('${d.id}')">Unarchive</button>`
-      :`<button class="secondary" onclick="studyDeck('${d.id}')">Study</button><button class="secondary" onclick="archiveDeck('${d.id}')">Archive</button>`}
-      <button class="secondary" onclick="renameDeck('${d.id}')">Rename</button><button class="danger" onclick="deleteDeck('${d.id}')">Delete</button></div></div>`; };
+      ${archived?`<div class="flex"><div>${heading}<p class="muted small">${escHtml(d.desc||'')} · ${cards.length} cards · ${due} due</p></div></div>`
+      :`<label class="flex"><input type="checkbox" data-deck-check="${escHtml(d.id)}" style="width:auto" ${sel.includes('all')||sel.includes(d.id)?'checked':''}><div>${heading}<p class="muted small">${escHtml(d.desc||'')} · ${cards.length} cards · ${due} due</p></div></label>`}
+      <div class="flex">${archived?`<button class="secondary" data-action="archive-deck" data-id="${escHtml(d.id)}">Unarchive</button>`
+      :`<button class="secondary" data-action="study-deck" data-id="${escHtml(d.id)}">Study</button><button class="secondary" data-action="archive-deck" data-id="${escHtml(d.id)}">Archive</button>`}
+      <button class="secondary" data-action="rename-deck" data-id="${escHtml(d.id)}">Rename</button><button class="danger" data-action="delete-deck" data-id="${escHtml(d.id)}">Delete</button></div></div>`; };
   const active=state.decks.filter(d=>!d.archived), arch=state.decks.filter(d=>d.archived);
   document.getElementById('deckList').innerHTML=
     (active.length?active.map(d=>row(d,false)).join(''):'<div class="empty">No active decks yet.</div>')
@@ -1121,8 +1166,9 @@ function archiveDeck(id){
 }
 function studyDeck(id){ setSelectedDecks([id]); showView('study'); buildQueue(); }
 document.getElementById('studySelectedDecks').addEventListener('click',()=>{ showView('study'); buildQueue(); });
-function renameDeck(id){ const d=state.decks.find(x=>x.id===id); const n=prompt('Deck name', d.name); if(n&&n.trim()){ d.name=n.trim(); save(); fillDeckSelects(); renderDecks(); renderBrowse(); } }
-function deleteDeck(id){ if(!confirm('Delete this deck and all its cards?')) return; state.cards=state.cards.filter(c=>c.deckId!==id); state.decks=state.decks.filter(d=>d.id!==id); state.settings.selectedDecks=(state.settings.selectedDecks||[]).filter(x=>x!==id); if(!state.settings.selectedDecks.length) state.settings.selectedDecks=['all']; save(); fillDeckSelects(); renderDecks(); buildQueue(); }
+function renameDeck(id){ if(!state.decks.some(x=>x.id===id)) return; renameDeckId=id; renderDecks(); const inp=document.getElementById('renameInput'); if(inp){ inp.focus(); inp.select(); } }
+function saveRename(id){ const inp=document.getElementById('renameInput'); const n=inp?.value?.trim(); renameDeckId=null; if(n){ const d=state.decks.find(x=>x.id===id); if(d){ d.name=n; save(); } } fillDeckSelects(); renderDecks(); renderBrowse(); }
+function deleteDeck(id){ if(!confirm('Delete this deck and all its cards?')) return; const deck=state.decks.find(d=>d.id===id); const removedCards=state.cards.filter(c=>c.deckId===id); const prevSel=state.settings.selectedDecks; if(!deck) return; state.cards=state.cards.filter(c=>c.deckId!==id); state.decks=state.decks.filter(d=>d.id!==id); state.settings.selectedDecks=(state.settings.selectedDecks||[]).filter(x=>x!==id); if(!state.settings.selectedDecks.length) state.settings.selectedDecks=['all']; save(); fillDeckSelects(); renderDecks(); buildQueue(); showUndo('Deck deleted',()=>{ state.decks.push(deck); state.cards.push(...removedCards); state.settings.selectedDecks=prevSel; save(); fillDeckSelects(); renderDecks(); buildQueue(); }); }
 document.getElementById('deckForm').addEventListener('submit',e=>{
   e.preventDefault(); const name=document.getElementById('newDeckName').value.trim(); if(!name) return;
   state.decks.push({id:uid(), name, desc:document.getElementById('newDeckDesc').value.trim(), archived:false}); save(); fillDeckSelects(); renderDecks(); e.target.reset();
@@ -1133,11 +1179,11 @@ document.getElementById('deckForm').addEventListener('submit',e=>{
 function escHtml(v){ return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function pct(n,d){ return d?Math.round(n/d*100)+'%':'—'; }
 function avgOf(a){ return a.length?a.reduce((x,y)=>x+y,0)/a.length:0; }
-function medianOf(a){ if(!a.length) return 0; const s=[...a].sort((x,y)=>x-y); return s[Math.floor(s.length/2)]; }
+function medianOf(a){ if(!a.length) return 0; const s=[...a].sort((x,y)=>x-y); const mid=Math.floor(s.length/2); return s.length%2 ? s[mid] : (s[mid-1]+s[mid])/2; }
 function dayAgo(n){ const d=new Date(); d.setDate(d.getDate()-n); return d; }
 function startOfToday(){ const d=new Date(); d.setHours(0,0,0,0); return d; }
 function daysDiff(a,b){ return Math.round((a-b)/86400000); }
-function kpi(label,value,sub){ return `<div class="kpi"><h2>${label}</h2><div class="big">${value}</div>${sub?`<div class="sub">${sub}</div>`:''}</div>`; }
+function kpi(label,value,sub){ return `<div class="kpi"><h2>${escHtml(label)}</h2><div class="big">${value}</div>${sub?`<div class="sub">${escHtml(sub)}</div>`:''}</div>`; }
 function hbar(label,value,max,color,display){ return `<div class="hbar"><span class="lbl">${label}</span><div class="track"><div class="fill" style="width:${max?Math.round(value/max*100):0}%;background:${color}"></div></div><span class="val">${display!==undefined?display:value}</span></div>`; }
 function cardList(cards,extra){ return `<ul class="card-list">${cards.map(c=>`<li><b>${escHtml(c.simplified)}</b> <span class="muted small">${escHtml(c.pinyin||'')} · ${escHtml(c.meaning)} · ${escHtml(deckName(c.deckId))}${extra?extra(c):''}</span></li>`).join('')}</ul>`; }
 function emptyScope(){ return '<p class="muted">No cards in this scope yet.</p>'; }
@@ -1355,13 +1401,14 @@ const STAT_PANELS=[
    const topChars=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,12);
    const tones={'ā':1,'á':2,'ǎ':3,'à':4,'ē':1,'é':2,'ě':3,'è':4,'ī':1,'í':2,'ǐ':3,'ì':4,'ō':1,'ó':2,'ǒ':3,'ò':4,'ū':1,'ú':2,'ǔ':3,'ù':4,'ǖ':1,'ǘ':2,'ǚ':3,'Ǜ':4};
    const toneCounts=[0,0,0,0,0]; let syllables=0;
-   cards.forEach(c=>{ (c.pinyin||'').split(/\s+/).filter(Boolean).forEach(sy=>{ syllables++; let t=5; [...sy].find(ch=>{ if(tones[ch]){ t=tones[ch]; return true; } return false; }); toneCounts[t-1]++; }); });
+   cards.forEach(c=>{ (c.pinyin||'').split(/\s+/).filter(Boolean).forEach(sy=>{ syllables++; let t=0; [...sy].forEach(ch=>{ if(tones[ch]) t=tones[ch]; }); toneCounts[t? t-1 : 4]++; }); }); // unmarked syllables are counted separately — they may be tone 1 or neutral
    const tagFreq={}; cards.forEach(c=>c.tags.forEach(t=>tagFreq[t]=(tagFreq[t]||0)+1));
    const topTags=Object.entries(tagFreq).sort((a,b)=>b[1]-a[1]).slice(0,8);
    return `<p class="small"><b>Most frequent characters</b> <span class="muted">(${Object.keys(freq).length} distinct characters)</span></p>
-   ${topChars.map(([ch,n])=>hbar(ch,n,topChars[0][1],'var(--accent2)')).join('')}
+   ${topChars.map(([ch,n])=>hbar(escHtml(ch),n,topChars[0][1],'var(--accent2)')).join('')}
    <p class="small" style="margin-top:14px"><b>Pinyin tones</b> <span class="muted">(${syllables} syllables)</span></p>
-   ${['Tone 1','Tone 2','Tone 3','Tone 4','Neutral'].map((lab,i)=>hbar(lab,toneCounts[i],Math.max(1,...toneCounts),'var(--easy)', toneCounts[i]+' ('+pct(toneCounts[i],syllables)+')')).join('')}
+   ${['Tone 1','Tone 2','Tone 3','Tone 4','Unmarked'].map((lab,i)=>hbar(lab,toneCounts[i],Math.max(1,...toneCounts),'var(--easy)', toneCounts[i]+' ('+pct(toneCounts[i],syllables)+')')).join('')}
+   <p class="small muted">“Unmarked” syllables have no tone mark — they may be tone 1 or neutral tone; they are not counted as neutral.</p>
    <div class="stat-grid" style="margin-top:14px">
      ${kpi('Avg syllables / card',syllables?avgOf(cards.filter(c=>c.pinyin).map(c=>c.pinyin.split(/\s+/).filter(Boolean).length)).toFixed(1):'—')}
      ${kpi('Cards with pinyin',cards.filter(c=>c.pinyin).length, pct(cards.filter(c=>c.pinyin).length,cards.length))}
@@ -1453,6 +1500,7 @@ function renderStats(){
   const days=[];
   if(range===0){
     const first=[...state.log].filter(x=>x.reviews>0).map(x=>x.date).sort()[0];
+    if(!first) document.getElementById('statsNote').textContent='No review history yet — “All time” falls back to the last 30 days until reviews are recorded. Card-based panels follow the deck scope. Review-log panels are recorded globally, not per deck.';
     const start=first?new Date(first+'T12:00:00'):dayAgo(29);
     const n=Math.max(1,Math.round((new Date()-start)/86400000)+1);
     for(let i=n-1;i>=0;i--){ const dt=dayAgo(i); days.push({date:dayKey(dt),label:dt.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}); }
@@ -1503,7 +1551,7 @@ function exportColumns(){
   return order.filter(k=>['simplified','meaning','deck'].includes(k)||on.has(k));
 }
 function cardRowValues(c,cols){
-  const vals={simplified:c.simplified,traditional:c.traditional,pinyin:c.pinyin||'',meaning:c.meaning,deck:deckName(c.deckId),hsk:c.hsk||'',tags:c.tags.join(' '),example_zh:c.exampleZh||'',example_en:c.exampleEn||'',notes:c.notes||''};
+  const vals={simplified:c.simplified,traditional:c.traditional,pinyin:c.pinyin||'',meaning:c.meaning,deck:deckName(c.deckId),hsk:c.hsk||'',tags:c.tags.join(', '),example_zh:c.exampleZh||'',example_en:c.exampleEn||'',notes:c.notes||''};
   return cols.map(k=>vals[k]);
 }
 function toCSV(cards,cols){ const esc=v=>`"${String(v||'').replaceAll('"','""')}"`;
@@ -1542,6 +1590,10 @@ function doExport(kind){
     msg.textContent=`Exported ${allCards.length} card(s) from ${decks.length} deck(s) as one file.`;
   }
 }
+document.getElementById('exportBackup').addEventListener('click',()=>{
+  download('chinese-flashcards-full-backup.json', JSON.stringify({format:'backup',version:1,decks:state.decks,cards:state.cards,settings:state.settings,log:state.log,sessions:state.sessions,session:state.session},null,2),'application/json');
+  document.getElementById('exportMsg').textContent='Full backup downloaded (decks, cards, settings, review log, sessions).';
+});
 document.getElementById('exportJson').addEventListener('click',()=>doExport('json'));
 document.getElementById('exportCsv').addEventListener('click',()=>doExport('csv'));
 document.getElementById('exportSelectAll').addEventListener('click',()=>{ exportDeckSel=null; renderExportDeckPicker(); });
@@ -1587,6 +1639,8 @@ function renderImportPreview(format,list,decksMeta,msgEl){
   el.querySelector('[data-preview-none]')?.addEventListener('click',()=>el.querySelectorAll('[data-import-group]').forEach(cb=>cb.checked=false));
   msgEl.textContent=`Preview: ${list.length} card(s) in ${groups.size} deck(s). Tick the decks to import, then “Import selected decks”.`;
 }
+function isSafeId(v){ return typeof v==='string' && /^[A-Za-z0-9_-]+$/.test(v); }
+function validImportedState(s){ return s && typeof s==='object' && Number.isFinite(s.reps) && Number.isFinite(s.ease) && Number.isFinite(s.interval) && Number.isFinite(s.due) && Number.isFinite(s.lapses); }
 function importCards(list,msgEl,opts,decksMeta){
   opts=opts||getImportOptions();
   let added=0, updated=0, skipped=0;
@@ -1595,6 +1649,7 @@ function importCards(list,msgEl,opts,decksMeta){
     const refIds=new Set(list.map(r=>r.deckId).filter(Boolean));
     const refNames=new Set(list.map(r=>String(r.deck||'').trim().toLowerCase()).filter(Boolean));
     decksMeta.forEach(d=>{
+      if(!isSafeId(d.id)) return; // imported deck ids must be safe identifiers
       if(!state.decks.some(x=>x.id===d.id) && (refIds.has(d.id) || refNames.has(String(d.name||'').trim().toLowerCase())))
         state.decks.push({id:d.id,name:d.name,desc:d.desc||'',archived:!!d.archived});
     });
@@ -1623,26 +1678,25 @@ function importCards(list,msgEl,opts,decksMeta){
         deckId=uid(); state.decks.push({id:deckId,name:String(raw.deck).trim(),desc:'Imported',archived:false});
       }
     }
-    if(!deckId) deckId=activeDecks()[0]?.id;
-    if(!deckId){ skipped++; return; }
+    if(!deckId){ skipped++; return; } // no silent fallback to the first active deck
     const existing=state.cards.find(c=>c.deckId===deckId && ((raw.id && c.id===raw.id) || c.simplified===raw.simplified));
     if(existing && opts.onDuplicate==='skip'){ skipped++; return; }
     if(existing && opts.onDuplicate==='update'){
       Object.assign(existing,{
         simplified:raw.simplified, traditional:raw.traditional||raw.simplified, pinyin:raw.pinyin||'',
         meaning:raw.meaning, hsk:parseInt(raw.hsk)||null,
-        tags:Array.isArray(raw.tags)?raw.tags:(typeof raw.tags==='string'?raw.tags.split(/[,\s]+/).filter(Boolean):[]),
+        tags:Array.isArray(raw.tags)?raw.tags:(typeof raw.tags==='string'?raw.tags.split(',').map(s=>s.trim()).filter(Boolean):[]),
         exampleZh:raw.example_zh||raw.exampleZh||'', exampleEn:raw.example_en||raw.exampleEn||'', notes:raw.notes||'',
       });
-      if(opts.preserveState && raw.state) existing.state=raw.state;
+      if(opts.preserveState && validImportedState(raw.state)) existing.state=raw.state;
       updated++; return;
     }
-    state.cards.push({id:(raw.id && !state.cards.some(c=>c.id===raw.id))?raw.id:uid(), deckId,
+    state.cards.push({id:(isSafeId(raw.id) && !state.cards.some(c=>c.id===raw.id))?raw.id:uid(), deckId,
       simplified:raw.simplified, traditional:raw.traditional||raw.simplified, pinyin:raw.pinyin||'',
       meaning:raw.meaning, hsk:parseInt(raw.hsk)||null,
-      tags:Array.isArray(raw.tags)?raw.tags:(typeof raw.tags==='string'?raw.tags.split(/[,\s]+/).filter(Boolean):[]),
+      tags:Array.isArray(raw.tags)?raw.tags:(typeof raw.tags==='string'?raw.tags.split(',').map(s=>s.trim()).filter(Boolean):[]),
       exampleZh:raw.example_zh||raw.exampleZh||'', exampleEn:raw.example_en||raw.exampleEn||'', notes:raw.notes||'',
-      createdAt:raw.createdAt||Date.now(), state:(opts.preserveState && raw.state)?raw.state:freshState()});
+      createdAt:raw.createdAt||Date.now(), state:(opts.preserveState && validImportedState(raw.state))?raw.state:freshState()});
     added++;
   });
   save(); fillDeckSelects(); renderExportDeckPicker(); renderImportDestSelect(); buildQueue(); renderBrowse();
@@ -1651,6 +1705,7 @@ function importCards(list,msgEl,opts,decksMeta){
 function importSelected(format){
   const msgEl=document.getElementById(format+'Msg');
   if(!pendingImport || pendingImport.format!==format){ msgEl.textContent='Preview first, then import the selected decks.'; return; }
+  if(pendingImport.format==='backup'){ if(!confirm('Restore this full backup? Current decks, cards, settings and history will be replaced.')) return; restoreBackup(pendingImport.backup); msgEl.textContent='Full backup restored.'; pendingImport=null; return; }
   const sel=[...document.getElementById(format+'Preview').querySelectorAll('[data-import-group]:checked')].map(x=>x.dataset.importGroup);
   if(!sel.length){ msgEl.textContent='Select at least one deck in the preview.'; return; }
   const list=pendingImport.list.filter(raw=>sel.includes(importGroupKey(raw,pendingImport.decksMeta)));
@@ -1658,6 +1713,12 @@ function importSelected(format){
 }
 document.getElementById('previewJson').addEventListener('click',()=>{
   try{ const data=JSON.parse(document.getElementById('jsonInput').value);
+    if(data && data.format==='backup' && Array.isArray(data.cards) && Array.isArray(data.decks) && data.settings){
+      pendingImport={format:'backup',list:data.cards,decksMeta:data.decks,backup:data};
+      document.getElementById('jsonPreview').innerHTML='<h3>Full backup detected</h3><p class="muted small">Importing restores decks, cards, settings, review log and session history.</p>';
+      document.getElementById('jsonMsg').textContent='Full backup preview: restore replaces current data. Use “Import selected decks” to restore.';
+      return;
+    }
     const list=Array.isArray(data)?data:(data.cards||[]);
     const decksMeta=Array.isArray(data)?[]:(data.decks||[]);
     if(!list.length){ document.getElementById('jsonMsg').textContent='No cards found. Expected an array of cards or an object with a “cards” array.'; return; }
@@ -1665,8 +1726,19 @@ document.getElementById('previewJson').addEventListener('click',()=>{
     renderImportPreview('json',list,decksMeta,document.getElementById('jsonMsg'));
   }catch(e){ document.getElementById('jsonMsg').textContent='Invalid JSON: '+e.message; }
 });
+function restoreBackup(data){
+  if(!isValidState({decks:data.decks,cards:data.cards,settings:data.settings,log:Array.isArray(data.log)?data.log:[],sessions:[]})) return;
+  state.decks=data.decks.filter(d=>isSafeId(d.id));
+  state.cards=data.cards.filter(c=>isSafeId(c.id) && validImportedState(c.state));
+  state.settings=normalizeSettings({...state.settings, ...data.settings});
+  state.log=Array.isArray(data.log)?data.log:[];
+  state.sessions=Array.isArray(data.sessions)?data.sessions:[];
+  state.session=data.session||{done:0,total:0,correct:0};
+  save(); fillDeckSelects(); renderExportDeckPicker(); renderImportDestSelect(); syncSideControls(); document.body.classList.toggle('dark',state.settings.theme==='dark'); buildQueue(); renderBrowse(); renderDecks(); renderStats();
+}
 document.getElementById('importJson').addEventListener('click',()=>importSelected('json'));
 function parseCSV(text){
+  text=String(text).replace(/^\uFEFF/,''); // strip BOM — it would corrupt the first header
   const rows=[]; let row=[], cur='', inQ=false;
   for(let i=0;i<text.length;i++){ const ch=text[i];
     if(ch==='"'){ if(inQ&&text[i+1]==='"'){cur+='"';i++;} else inQ=!inQ; }
@@ -1676,6 +1748,11 @@ function parseCSV(text){
   if(cur||row.length){ row.push(cur); rows.push(row); }
   if(!rows.length || !rows[0].length) return [];
   const head=rows[0].map(h=>h.trim().toLowerCase());
+  const known=['simplified','traditional','pinyin','meaning','deck','hsk','tags','example_zh','example_en','notes','id','deckid'];
+  if(!head.some(h=>known.includes(h))){
+    // Header-less CSV: positional order matching rowsToCards.
+    return rows.filter(r=>r.some(v=>v.trim())).map(r=>({simplified:r[0]||'',traditional:r[1]||'',pinyin:r[2]||'',meaning:r[3]||'',deck:r[4]||'',hsk:r[5]||'',tags:r[6]||'',example_zh:r[7]||'',example_en:r[8]||'',notes:r[9]||''}));
+  }
   return rows.slice(1).filter(r=>r.some(v=>v.trim())).map(r=>Object.fromEntries(head.map((h,i)=>[h,r[i]||''])));
 }
 document.getElementById('previewCsv').addEventListener('click',()=>{
@@ -1775,7 +1852,8 @@ function parseSheetXML(xmlText,shared){
       else { const v=c.querySelector('v'); val=v?v.textContent:''; const is=c.querySelector('is'); if(is) val=[...is.querySelectorAll('t')].map(t=>t.textContent).join(''); }
       cells[col]=val;
     });
-    const keys=Object.keys(cells).sort((a,b)=>{ const ca=[...a].reduce((x,ch)=>x+(ch.charCodeAt(0)-65),0), cb=[...b].reduce((x,ch)=>x+(ch.charCodeAt(0)-65),0); return ca-cb; });
+    const colIndex=s=>{ let n=0; for(const ch of s) n=n*26+(ch.charCodeAt(0)-64); return n; };
+    const keys=Object.keys(cells).sort((a,b)=>colIndex(a)-colIndex(b));
     return keys.map(k=>cells[k]);
   });
 }
@@ -1795,7 +1873,7 @@ function rowsToCards(rows){
   if(!rows.length) return [];
   const head=rows[0].map(h=>String(h||'').trim().toLowerCase());
   const idx={}; head.forEach((h,i)=>{ for(const [key,aliases] of Object.entries(XLSX_ALIASES)){ if(aliases.includes(h)&&idx[key]===undefined) idx[key]=i; } });
-  const hasHeader=idx.simplified!==undefined||idx.meaning!==undefined||idx.pinyin!==undefined;
+  const hasHeader=Object.keys(idx).length>0;
   const start=hasHeader?1:0;
   const get=(r,key)=>{ const i=idx[key]; return i===undefined?'':String(r[i]??'').trim(); };
   const positional=r=>({simplified:r[0]||'',traditional:r[1]||'',pinyin:r[2]||'',meaning:r[3]||'',deck:r[4]||'',hsk:r[5]||'',tags:r[6]||'',example_zh:r[7]||'',example_en:r[8]||'',notes:r[9]||''});
@@ -1805,9 +1883,10 @@ async function parseXLSX(buffer){
   const entries=await readZip(buffer);
   let shared=[];
   if(entries['xl/sharedStrings.xml']){ const d=new DOMParser().parseFromString(new TextDecoder().decode(entries['xl/sharedStrings.xml']),'application/xml'); shared=[...d.querySelectorAll('si')].map(si=>[...si.querySelectorAll('t')].map(t=>t.textContent).join('')); }
-  const sheetNames=Object.keys(entries).filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort();
+  const sheetNames=Object.keys(entries).filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a,b)=>parseInt(a.match(/sheet(\d+)/)[1])-parseInt(b.match(/sheet(\d+)/)[1]));
   if(!sheetNames.length) throw new Error('No worksheet found in this .xlsx file');
-  return rowsToCards(parseSheetXML(new TextDecoder().decode(entries[sheetNames[0]]),shared));
+  // Every sheet is imported (each sheet's first row is treated as its header).
+  return sheetNames.flatMap(n=>rowsToCards(parseSheetXML(new TextDecoder().decode(entries[n]),shared)));
 }
 document.getElementById('previewXlsx').addEventListener('click',async()=>{
   const msg=document.getElementById('xlsxMsg'); const f=document.getElementById('xlsxFile').files?.[0];
@@ -1839,6 +1918,7 @@ fillDeckSelects();
 renderExportDeckPicker(); renderImportDestSelect();
 syncSideControls();
 document.body.classList.toggle('dark',state.settings.theme==='dark');
+if(loadWarning) document.getElementById('loadWarn').hidden=false;
 refreshHeader(); buildQueue(); showView(state.settings.view||'study');
 </script>
 </body>

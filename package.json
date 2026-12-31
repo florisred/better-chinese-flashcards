@@ -7,6 +7,7 @@
   "main": "main.js",
   "license": "MIT",
   "scripts": {
+    "test": "node tests/run.js",
     "start": "electron .",
     "build:linux": "electron-builder --linux",
     "build:mac": "electron-builder --mac",
