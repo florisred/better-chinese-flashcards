@@ -38,6 +38,7 @@ Or push to GitHub — `.github/workflows/build.yml` builds all three platforms o
 - Front display settings update live on the current card: show pinyin / meaning on the front, Simplified / Traditional / both.
 - Add, edit, search, and import/export cards (JSON + CSV); create decks; stats (retention, streak, 14-day chart).
 - Keyboard: `Space`/`Enter` flip, `1–4` grade, 🔊 pronunciation via speech synthesis.
+- **Docs tab** in the app: short documentation for every feature (Study, scheduling, Browse, Decks, Stats, Import/Export, settings/storage, keyboard, internal functions). Known issues are tracked in `bugs_and_improvements.md`.
 
 ## Repo
 

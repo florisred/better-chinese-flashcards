@@ -122,6 +122,16 @@ kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border
 .presets{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px;border-top:1px solid var(--border);padding-top:14px}
 .presets span{font-size:13px;font-weight:600;margin-right:2px}
 .presets button{padding:8px 12px;border:1px solid var(--border);background:var(--soft);color:var(--ink);border-radius:999px;font:inherit;font-weight:600;cursor:pointer}
+/* Docs page */
+.docs-toc{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px}
+.docs-toc a{border:1px solid var(--border);background:var(--soft);color:var(--ink);padding:7px 12px;border-radius:999px;text-decoration:none;font-weight:600;font-size:13px}
+.docs-section{margin-bottom:16px}
+.docs-section h2{margin:0 0 8px;font-size:17px}
+.docs-section h3{margin:14px 0 6px;font-size:14px}
+.docs-section p,.docs-section li{font-size:14px;line-height:1.55}
+.doc-table{width:100%;border-collapse:collapse;background:var(--card)}
+.doc-table th,.doc-table td{border-bottom:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top;font-size:13.5px}
+.doc-table th{color:var(--muted)}
 @media(max-width:700px){ .flash .script{font-size:44px} .flash{padding:20px} .field-row{flex-direction:column;align-items:stretch} .field-label{width:auto} }
 </style>
 </head>
@@ -135,6 +145,7 @@ kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border
     <button data-view="decks">Decks</button>
     <button data-view="stats">Stats</button>
     <button data-view="import">Import / Export</button>
+    <button data-view="docs">Docs</button>
   </nav>
   <div class="flex"><span class="pill" id="duePill">Due: 0</span><span class="pill" id="totalPill">Cards: 0</span><button class="secondary" id="themeBtn">Dark / Light</button></div>
 </header>
@@ -346,6 +357,122 @@ kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border
     </div>
   </div>
 </section>
+<!-- DOCS -->
+<section id="view-docs">
+  <div class="cardbox">
+    <h2>Documentation</h2>
+    <p class="muted small">A short guide to how the app works. Search below, or use the list to jump to a section.</p>
+    <input id="docsSearch" placeholder="Search docs…" aria-label="Search documentation">
+    <p class="muted small" id="docsCount"></p>
+    <nav class="docs-toc" aria-label="Documentation contents">
+      <a href="#docs-start">Getting started</a><a href="#docs-study">Study</a><a href="#docs-grades">Grades</a><a href="#docs-browse">Browse</a><a href="#docs-add">Add / Edit</a><a href="#docs-decks">Decks</a><a href="#docs-stats">Stats</a><a href="#docs-io">Import / Export</a><a href="#docs-settings">Settings</a><a href="#docs-keys">Keyboard</a>
+    </nav>
+  </div>
+
+  <div class="cardbox docs-section" id="docs-start">
+    <h2>Getting started</h2>
+    <ul>
+      <li>Open <code>index.html</code> in any browser. No setup is needed.</li>
+      <li>The first launch loads three decks: HSK 1, HSK 2 and Common phrases (162 cards).</li>
+      <li>Study starts with cards that are due, then new cards — up to 20 new cards a day by default.</li>
+    </ul>
+  </div>
+
+  <div class="cardbox docs-section" id="docs-study">
+    <h2>Study</h2>
+    <ul>
+      <li>Use the deck chips to choose which decks to study. “All decks” studies every deck except archived ones.</li>
+      <li>Choose what the front and back show: Chinese, Pinyin or English, plus one extra line.</li>
+      <li>Choose Script: Both, Simplified only, or Traditional only.</li>
+      <li>Presets set the front and back in one click — for example, Chinese on the front and English plus Pinyin on the back.</li>
+      <li>Click the card, or press <kbd>Space</kbd> or <kbd>Enter</kbd>, to flip it.</li>
+      <li>Grade with Again, Hard, Good or Easy (keys <kbd>1</kbd>–<kbd>4</kbd>). Each button shows how soon the card will come back.</li>
+      <li>The 🔊 button reads the Simplified form aloud, and Edit on the back edits that card.</li>
+    </ul>
+  </div>
+
+  <div class="cardbox docs-section" id="docs-grades">
+    <h2>Grades</h2>
+    <table class="doc-table"><thead><tr><th>Grade</th><th>Next time</th><th>What happens</th></tr></thead><tbody>
+      <tr><td><strong>Again</strong></td><td>1 day</td><td>The card returns tomorrow, and counts as a lapse.</td></tr>
+      <tr><td><strong>Hard</strong></td><td>About 20% longer than last time</td><td>The card stays in the queue a little longer, but less than Good.</td></tr>
+      <tr><td><strong>Good</strong></td><td>About as long as last time</td><td>New cards come back in 1 day.</td></tr>
+      <tr><td><strong>Easy</strong></td><td>About 30% longer than last time</td><td>New cards come back in 4 days.</td></tr>
+    </tbody></table>
+    <p>Cards are labelled new, learning, review or mastered, based on how often and how long ago they were reviewed.</p>
+  </div>
+
+  <div class="cardbox docs-section" id="docs-browse">
+    <h2>Browse</h2>
+    <ul>
+      <li>Find any card by searching, or by filtering on deck and status.</li>
+      <li>Edit, delete or listen to a card from its row.</li>
+      <li>Cards are listed in due-date order, so the most overdue cards come first.</li>
+    </ul>
+  </div>
+
+  <div class="cardbox docs-section" id="docs-add">
+    <h2>Add / Edit</h2>
+    <ul>
+      <li>Add a card with Simplified Chinese and an English meaning. Traditional Chinese fills in automatically if you leave it blank.</li>
+      <li>Editing a card never changes its progress or schedule.</li>
+    </ul>
+  </div>
+
+  <div class="cardbox docs-section" id="docs-decks">
+    <h2>Decks</h2>
+    <ul>
+      <li>Create decks, then tick the ones you want to study together.</li>
+      <li>Archive a deck to hide it from studying. Its cards stay safe.</li>
+      <li>Delete a deck to remove the deck and all its cards.</li>
+    </ul>
+  </div>
+
+  <div class="cardbox docs-section" id="docs-stats">
+    <h2>Stats</h2>
+    <p>Pick a deck and a time range, then show or hide the panels you want. Panels about your reviews count all decks; panels about cards follow your deck choice.</p>
+    <ul>
+      <li><strong>Overview</strong> — how many cards you have and how many are due.</li>
+      <li><strong>Due &amp; workload forecast</strong> — what is coming due, and how busy the next days will be.</li>
+      <li><strong>Retention &amp; grading</strong> — how often you remember cards, and which grades you use.</li>
+      <li><strong>Habits &amp; streaks</strong> — your daily habit, streaks and gaps.</li>
+      <li><strong>Activity chart</strong> — how many reviews you did each day.</li>
+      <li><strong>Mastery funnel</strong> — how many cards are new, learning, in review or mastered.</li>
+      <li><strong>Difficulty &amp; lapses</strong> — which cards are hard and how often you forget them.</li>
+      <li><strong>Per-deck health</strong> — how each deck is doing.</li>
+      <li><strong>By HSK level</strong> — how each HSK level is doing.</li>
+      <li><strong>Content completeness</strong> — which cards are missing Pinyin, examples or other details.</li>
+      <li><strong>Language insights</strong> — the most common characters, tones and tags.</li>
+      <li><strong>Sessions</strong> — your finished study sessions.</li>
+      <li><strong>Collection growth</strong> — how many cards you added recently.</li>
+      <li><strong>Needs attention</strong> — cards that are overdue or weak.</li>
+      <li><strong>Mastery forecast</strong> — which cards will become mastered next.</li>
+    </ul>
+  </div>
+
+  <div class="cardbox docs-section" id="docs-io">
+    <h2>Import / Export</h2>
+    <ul>
+      <li>To export, choose decks, then download one combined file or one file per deck, as Excel, JSON or CSV.</li>
+      <li>To import, preview the file first, choose which decks to import, then choose where the cards go and what to do with duplicates.</li>
+      <li>Excel, JSON and CSV files are supported. Use the sample files to see the format.</li>
+    </ul>
+  </div>
+
+  <div class="cardbox docs-section" id="docs-settings">
+    <h2>Settings</h2>
+    <ul>
+      <li>Your cards and progress are saved automatically in your browser.</li>
+      <li>Use Dark / Light in the header to switch themes.</li>
+    </ul>
+  </div>
+
+  <div class="cardbox docs-section" id="docs-keys">
+    <h2>Keyboard</h2>
+    <p><kbd>Space</kbd> or <kbd>Enter</kbd> flips a card, and <kbd>1</kbd>–<kbd>4</kbd> grades it (Again, Hard, Good, Easy). This works when you are not typing.</p>
+  </div>
+</section>
+
 </main>
 
 <script>
@@ -1596,6 +1723,19 @@ document.getElementById('previewXlsx').addEventListener('click',async()=>{
 document.getElementById('importXlsx').addEventListener('click',()=>importSelected('xlsx'));
 document.getElementById('themeBtn').addEventListener('click',()=>{ state.settings.theme=state.settings.theme==='dark'?'light':'dark'; save(); document.body.classList.toggle('dark',state.settings.theme==='dark'); });
 
+// Docs search: filter the docs sections by heading/text.
+const docsSearchEl=document.getElementById('docsSearch');
+if(docsSearchEl){
+  const sections=[...document.querySelectorAll('#view-docs .docs-section')];
+  const applyDocsFilter=()=>{
+    const q=docsSearchEl.value.trim().toLowerCase();
+    let shown=0;
+    sections.forEach(s=>{ const hit=!q||s.textContent.toLowerCase().includes(q); s.style.display=hit?'':'none'; if(hit) shown++; });
+    const count=document.getElementById('docsCount');
+    if(count) count.textContent=q?`${shown} section(s) match “${docsSearchEl.value.trim()}”.`:'';
+  };
+  docsSearchEl.addEventListener('input',applyDocsFilter);
+}
 // init
 fillDeckSelects();
 renderExportDeckPicker(); renderImportDestSelect();
