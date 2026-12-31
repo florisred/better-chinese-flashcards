@@ -701,12 +701,13 @@ function seedState(){
       tags:[], exampleZh:exZh, exampleEn:exEn, notes:'', createdAt:now,
       state:{reps:0,ease:2.5,interval:0,due:now,lastReview:null,lapses:0}
     })),
-    settings:{script:'both',frontField:'chinese',frontExtra:'none',backField:'english',backExtra:'pinyin',showPinyinFront:false,showMeaningFront:false,threeSided:false,side1:'chinese',side2:'pinyin',side3:'english',setupCollapsed:false,newPerDay:20,selectedDeck:'all',selectedDecks:['all'],theme:'light',statsRange:14,statsScope:'all',statsPanels:null},
+    settings:{view:'study',script:'both',frontField:'chinese',frontExtra:'none',backField:'english',backExtra:'pinyin',showPinyinFront:false,showMeaningFront:false,threeSided:false,side1:'chinese',side2:'pinyin',side3:'english',setupCollapsed:false,newPerDay:20,selectedDeck:'all',selectedDecks:['all'],theme:'light',statsRange:14,statsScope:'all',statsPanels:null},
     log:[], session:{done:0,total:0,correct:0}, sessions:[]
   };
 }
 function normalizeSettings(s){
   const st=s.settings||{};
+  if(!['study','browse','add','decks','stats','import','docs'].includes(st.view)) st.view='study';
   st.script=st.script||'both';
   st.frontField=st.frontField||'chinese';
   st.backField=st.backField||'english';
@@ -744,16 +745,21 @@ function deckName(id){ const d=state.decks.find(d=>d.id===id); return d?d.name:'
 function isDue(c){ return c.state.due<=Date.now(); }
 
 // ---------- Navigation ----------
-document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>{
-  document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('active')); b.classList.add('active');
-  document.querySelectorAll('main > section').forEach(s=>s.classList.remove('active'));
-  document.getElementById('view-'+b.dataset.view).classList.add('active');
-  if(b.dataset.view==='browse') renderBrowse();
-  if(b.dataset.view==='decks') renderDecks();
-  if(b.dataset.view==='stats') renderStats();
-  if(b.dataset.view==='study'){ if(!queue.length && state.cards.length) buildQueue(); else renderStudy(); }
-  if(b.dataset.view==='import'){ renderExportDeckPicker(); renderImportDestSelect(); }
-}));
+// One switcher for every view change (tabs, Edit, Study-a-deck, restore on
+// load): toggles the active tab/section, renders that view, and remembers
+// the view in settings so a refresh lands back on the same page.
+function showView(view){
+  if(!['study','browse','add','decks','stats','import','docs'].includes(view)) view='study';
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.view===view));
+  document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('active',s.id==='view-'+view));
+  if(view==='browse') renderBrowse();
+  if(view==='decks') renderDecks();
+  if(view==='stats') renderStats();
+  if(view==='study'){ if(!queue.length && state.cards.length) buildQueue(); else renderStudy(); }
+  if(view==='import'){ renderExportDeckPicker(); renderImportDestSelect(); }
+  if(state.settings.view!==view){ state.settings.view=view; save(); }
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
 function refreshHeader(){
   const due=state.cards.filter(isDue).length;
   document.getElementById('duePill').textContent='Due: '+due;
@@ -950,8 +956,7 @@ function rate(g){ if(!currentCard) return; gradeCard(currentCard,g); qIndex++; s
 function speak(text){ try{ const u=new SpeechSynthesisUtterance(text); u.lang='zh-CN'; u.rate=0.9; speechSynthesis.speak(u);}catch(e){} }
 function editCard(id){
   const c=state.cards.find(x=>x.id===id); if(!c) return;
-  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.view==='add'));
-  document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('active',s.id==='view-add'));
+  showView('add');
   fillDeckSelects();
   document.getElementById('editingId').value=id;
   document.getElementById('fDeck').value=c.deckId;
@@ -1114,8 +1119,8 @@ function archiveDeck(id){
   } else { save(); }
   fillDeckSelects(); renderDecks(); buildQueue();
 }
-function studyDeck(id){ setSelectedDecks([id]); document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.view==='study')); document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('active',s.id==='view-study')); buildQueue(); }
-document.getElementById('studySelectedDecks').addEventListener('click',()=>{ document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.view==='study')); document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('active',s.id==='view-study')); buildQueue(); });
+function studyDeck(id){ setSelectedDecks([id]); showView('study'); buildQueue(); }
+document.getElementById('studySelectedDecks').addEventListener('click',()=>{ showView('study'); buildQueue(); });
 function renameDeck(id){ const d=state.decks.find(x=>x.id===id); const n=prompt('Deck name', d.name); if(n&&n.trim()){ d.name=n.trim(); save(); fillDeckSelects(); renderDecks(); renderBrowse(); } }
 function deleteDeck(id){ if(!confirm('Delete this deck and all its cards?')) return; state.cards=state.cards.filter(c=>c.deckId!==id); state.decks=state.decks.filter(d=>d.id!==id); state.settings.selectedDecks=(state.settings.selectedDecks||[]).filter(x=>x!==id); if(!state.settings.selectedDecks.length) state.settings.selectedDecks=['all']; save(); fillDeckSelects(); renderDecks(); buildQueue(); }
 document.getElementById('deckForm').addEventListener('submit',e=>{
@@ -1834,7 +1839,7 @@ fillDeckSelects();
 renderExportDeckPicker(); renderImportDestSelect();
 syncSideControls();
 document.body.classList.toggle('dark',state.settings.theme==='dark');
-refreshHeader(); buildQueue();
+refreshHeader(); buildQueue(); showView(state.settings.view||'study');
 </script>
 </body>
 </html>
