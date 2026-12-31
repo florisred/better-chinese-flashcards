@@ -5,6 +5,9 @@ function maxStage(){ return state.settings.threeSided ? 2 : 1; }
 function isFinalStage(){ return stage>=maxStage(); }
 function sideOrder(){ return [state.settings.side1, state.settings.side2, state.settings.side3]; }
 function advanceStage(){ if(stage<maxStage()) stage++; renderStudy(); }
+function remainingNewCards(newPerDay, introducedToday){
+  return Math.max(0, newPerDay - introducedToday);
+}
 function buildQueue(){
   const now=Date.now();
   // Archived decks never enter the queue, whatever the selection says.
@@ -13,7 +16,10 @@ function buildQueue(){
   if(sel!=='all') pool=pool.filter(c=>sel.includes(c.deckId));
   // Reviewed cards that are due come first; brand-new cards (reps === 0) are capped by new-per-day.
   const due=pool.filter(c=>!isNew(c) && c.state.due<=now).sort((a,b)=>a.state.due-b.state.due);
-  const news=pool.filter(c=>isNew(c)).sort((a,b)=>a.createdAt-b.createdAt).slice(0,state.settings.newPerDay);
+  const todayEntry=state.log.find(x=>x.date===todayStr());
+  const introducedToday=todayEntry ? (todayEntry.introduced||0) : 0;
+  const remaining=remainingNewCards(state.settings.newPerDay, introducedToday);
+  const news=pool.filter(c=>isNew(c)).sort((a,b)=>a.createdAt-b.createdAt).slice(0,remaining);
   // Record an in-progress session before discarding it (rate() already records
   // a completed queue, so only partial sessions need this).
   if(state.session && state.session.done>0 && state.session.done<state.session.total){
@@ -23,7 +29,7 @@ function buildQueue(){
   queue=[...due,...news]; qIndex=0; stage=0; state.session={done:0,total:queue.length,correct:0};
   currentCard=queue[0]||null;
   const qi=document.getElementById('queueInfo');
-  if(qi) qi.textContent=`Queue: ${due.length} due · ${news.length} new (limit ${state.settings.newPerDay}/day) · ${pool.filter(c=>isNew(c)).length} new total · ${sel==='all'?'all decks':(sel.length?sel.map(deckName).join(', '):'no decks selected')}`;
+  if(qi) qi.textContent=`Queue: ${due.length} due · ${news.length} new (limit ${state.settings.newPerDay}/day, ${remaining} remaining today) · ${pool.filter(c=>isNew(c)).length} new total · ${sel==='all'?'all decks':(sel.length?sel.map(deckName).join(', '):'no decks selected')}`;
   renderStudyDeckSummary(); renderStudy();
 }
 function displayScript(c){

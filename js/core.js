@@ -377,6 +377,7 @@ function nextInterval(c,grade){
   return 1;
 }
 function gradeCard(c,grade){
+  const wasNew=isNew(c);
   const s=c.state; const iv=nextInterval(c,grade);
   if(grade==='again'){ s.reps=0; s.lapses++; s.ease=Math.max(1.3,s.ease-0.2); }
   else if(grade==='hard'){ s.reps++; s.ease=Math.max(1.3,s.ease-0.15); }
@@ -384,6 +385,10 @@ function gradeCard(c,grade){
   else if(grade==='easy'){ s.reps++; s.ease=Math.min(3.0,s.ease+0.1); }
   s.interval=iv; s.lastReview=Date.now(); s.due=Date.now()+iv*24*60*60*1000;
   logReview(grade);
+  if(wasNew){
+    const e=state.log.find(x=>x.date===todayStr());
+    if(e) e.introduced=(e.introduced||0)+1;
+  }
   state.session.done++; if(grade!=='again') state.session.correct++;
   save();
 }
