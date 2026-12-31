@@ -2,6 +2,10 @@
 
 Add one line per lesson, newest first. Do not turn this into a changelog.
 
+## 2026-12-31 — Compact Study picker + deck archiving
+- With many decks the Study checkbox list became unwieldy. Study now has a single dropdown (All decks / one deck) plus an “Edit selection…” button to the Decks tab, where the multi-deck checkboxes live.
+- Archiving (`archived` flag) hides a deck from every selection (Study dropdown, Decks checkboxes, Browse/Add filters, queue pool) but keeps its cards; unarchiving restores it. “All” means all *active* decks.
+
 ## 2026-12-31 — Multi-deck selection was buggy
 - The “All decks” checkbox dominated: unchecking one deck while All was checked did nothing (handler saw `all` among checked boxes and reset to `['all']`), and Decks-view changes never rebuilt the queue, so Study kept the old selection.
 - Fix: individual checkboxes are authoritative; “All” only *selects* all when checked (unchecking it keeps individual state). One `setSelectedDecks()` normalizes a full set to `['all']`, and every change rebuilds the queue immediately. An empty selection means “no decks selected”, not “all”.

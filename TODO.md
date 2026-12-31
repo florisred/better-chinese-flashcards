@@ -3,7 +3,8 @@
 ## Done (committed)
 - [x] Single-file web app: study queue (due-first, new-per-day cap), Again/Hard/Good/Easy, Browse, Add/Edit, Decks, Stats, JSON/CSV import-export.
 - [x] Live front/back settings (Chinese / Pinyin / English, main + extra field) applied to the current card.
-- [x] Multi-deck study sessions: pick several decks (Study picker or Decks view), study them together.
+- [x] Multi-deck study sessions: pick several decks (Decks view), study them together; Study page uses a compact single-deck dropdown + “Edit selection…” link.
+- [x] Archive a deck (cards kept, hidden from all selections) / unarchive.
 - [x] Excel (.xlsx) import/export, hand-written ZIP/XML reader/writer, deck column auto-creates decks.
 - [x] Electron packaging + launchers for macOS/Linux/Windows; Linux AppImage + .deb built locally; CI matrix prepared.
 - [x] Git repo on `main` (initial + Excel feature + flip fix).

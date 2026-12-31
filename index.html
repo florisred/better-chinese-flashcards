@@ -84,9 +84,10 @@ kbd{background:var(--soft);border:1px solid var(--border);padding:2px 6px;border
 <section id="view-study" class="active">
   <div class="toolbar">
     <div class="cardbox" style="flex:1;min-width:280px">
-      <h2 class="small" style="margin:0 0 8px">Decks to practise together</h2>
-      <div id="deckPicker" class="flex"></div>
-      <p class="muted small">Tick several decks to practise them in one mixed session.</p>
+      <h2 class="small" style="margin:0 0 8px">Study deck</h2>
+      <label class="small">One deck or all <select id="studyDeckSelect" style="width:auto;display:inline-block"></select></label>
+      <div class="flex" style="margin-top:8px"><button class="secondary" id="editSelectionBtn">Edit selection…</button><span class="muted small" id="selectionSummary"></span></div>
+      <p class="muted small">Multi-deck selections are made in the <b>Decks</b> tab, so this page stays short with many decks.</p>
     </div>
     <div class="cardbox">
       <h2 class="small" style="margin:0 0 8px">Front side</h2>
@@ -427,47 +428,53 @@ function refreshHeader(){
   document.getElementById('duePill').textContent='Due: '+due;
   document.getElementById('totalPill').textContent='Cards: '+state.cards.length;
 }
-// Individual checkboxes are authoritative; "All decks" is only a shortcut that
-// checks/unchecks every individual box. Previously the All checkbox dominated:
-// unchecking one deck while All was checked did nothing, because the handler
-// saw 'all' among the checked boxes and reset to ['all'].
+// Archived decks are hidden from every selection (Study dropdown, Decks
+// checkboxes, Browse/Add filters) but keep their cards; unarchiving restores them.
+function activeDecks(){ return state.decks.filter(d=>!d.archived); }
 function isAllSelected(){
-  const sel=state.settings.selectedDecks||['all'];
-  return sel.includes('all') || (state.decks.length>0 && sel.length===state.decks.length && state.decks.every(d=>sel.includes(d.id)));
+  const sel=state.settings.selectedDecks||['all']; const act=activeDecks();
+  return sel.includes('all') || (act.length>0 && act.every(d=>sel.includes(d.id)));
 }
 function setSelectedDecks(ids){
-  // ids = checked individual deck ids (may be empty = nothing selected)
-  state.settings.selectedDecks = ids.length===state.decks.length ? ['all'] : ids;
+  // ids = checked individual (active) deck ids (may be empty = nothing selected)
+  state.settings.selectedDecks = ids.length===activeDecks().length && ids.length>0 ? ['all'] : ids;
   state.settings.selectedDeck = isAllSelected() ? 'all' : (ids[0]||'all');
   save();
 }
 function selectedDeckIds(){ return isAllSelected() ? 'all' : (state.settings.selectedDecks||[]); }
-function renderDeckPicker(){
-  const el=document.getElementById('deckPicker'); if(!el) return;
-  const sel=state.settings.selectedDecks||['all']; const all=isAllSelected();
-  el.innerHTML=`<label class="flex small"><input type="checkbox" data-deck="all" style="width:auto" ${all?'checked':''}> All decks</label>`+
-    state.decks.map(d=>`<label class="flex small"><input type="checkbox" data-deck="${d.id}" style="width:auto" ${(all||sel.includes(d.id))?'checked':''}> ${d.name} <span class="muted">(${state.cards.filter(c=>c.deckId===d.id).length})</span></label>`).join('');
-  el.querySelectorAll('input[data-deck]').forEach(cb=>cb.addEventListener('change',()=>{
-    if(cb.dataset.deck==='all' && cb.checked){
-      // Checking All selects every deck. Unchecking All only drops the
-      // shortcut — the individual boxes keep their state, so the user can
-      // then uncheck decks one by one.
-      el.querySelectorAll('input[data-deck]').forEach(x=>{ if(x.dataset.deck!=='all') x.checked=true; });
-    }
-    const ids=[...el.querySelectorAll('input[data-deck]:checked')].filter(x=>x.dataset.deck!=='all').map(x=>x.dataset.deck);
-    setSelectedDecks(ids); buildQueue();
-  }));
+// Compact Study control: a single dropdown (All decks / one deck), plus a
+// summary of any multi-deck selection made in the Decks tab. The long
+// checkbox list lives only in Decks.
+function renderStudyDeckSelect(){
+  const el=document.getElementById('studyDeckSelect'); if(!el) return;
+  const sel=selectedDeckIds(); const act=activeDecks();
+  const opts=[`<option value="all"${sel==='all'?' selected':''}>All decks</option>`]
+    .concat(act.map(d=>`<option value="${d.id}"${sel!=='all'&&sel.length===1&&sel[0]===d.id?' selected':''}>${d.name} (${state.cards.filter(c=>c.deckId===d.id).length})</option>`));
+  if(sel!=='all' && sel.length>1) opts.push(`<option value="custom" selected>Selection: ${sel.map(deckName).join(', ')} (${sel.length} decks)</option>`);
+  if(sel!=='all' && sel.length===0) opts.push('<option value="none" selected>No decks selected</option>');
+  el.innerHTML=opts.join('');
+  el.onchange=()=>{
+    const v=el.value;
+    if(v==='all') setSelectedDecks(act.map(d=>d.id));
+    else if(v==='none') setSelectedDecks([]);
+    else if(v==='custom') return; // keep the Decks-tab selection; changing it happens there
+    else setSelectedDecks([v]);
+    buildQueue();
+  };
+  const sum=document.getElementById('selectionSummary');
+  if(sum) sum.textContent = sel==='all' ? 'Selection: all decks' : (sel.length ? `Selection: ${sel.map(deckName).join(', ')}` : 'Selection: none');
 }
 function fillDeckSelects(){
-  const opts=[{id:'all',name:'All decks'},...state.decks];
+  const act=activeDecks();
+  const opts=[{id:'all',name:'All decks'},...act];
   ['browseDeck','fDeck'].forEach(id=>{
     const el=document.getElementById(id); if(!el) return;
     const prev=el.value||state.settings.selectedDeck;
     el.innerHTML=opts.map(d=>`<option value="${d.id}">${d.name}</option>`).join('');
-    if(id==='fDeck') el.innerHTML=state.decks.map(d=>`<option value="${d.id}">${d.name}</option>`).join('');
-    el.value = id==='fDeck' ? (state.decks[0]?.id||'') : (opts.some(d=>d.id===prev) ? prev : 'all');
+    if(id==='fDeck') el.innerHTML=act.map(d=>`<option value="${d.id}">${d.name}</option>`).join('');
+    el.value = id==='fDeck' ? (act[0]?.id||'') : (opts.some(d=>d.id===prev) ? prev : 'all');
   });
-  renderDeckPicker();
+  renderStudyDeckSelect();
 }
 function logReview(good){
   const d=todayStr();
@@ -500,7 +507,8 @@ function gradeCard(c,grade){
 let queue=[], qIndex=0, flipped=false, currentCard=null;
 function buildQueue(){
   const now=Date.now();
-  let pool=state.cards.slice();
+  // Archived decks never enter the queue, whatever the selection says.
+  let pool=state.cards.filter(c=>{ const d=state.decks.find(x=>x.id===c.deckId); return d && !d.archived; });
   const sel=selectedDeckIds();
   if(sel!=='all') pool=pool.filter(c=>sel.includes(c.deckId));
   // Reviewed cards that are due come first; brand-new cards (reps === 0) are capped by new-per-day.
@@ -510,7 +518,7 @@ function buildQueue(){
   currentCard=queue[0]||null;
   const qi=document.getElementById('queueInfo');
   if(qi) qi.textContent=`Queue: ${due.length} due · ${news.length} new (limit ${state.settings.newPerDay}/day) · ${pool.filter(c=>c.state.reps===0).length} new total · ${sel==='all'?'all decks':(sel.length?sel.map(deckName).join(', '):'no decks selected')}`;
-  renderDeckPicker(); renderStudy();
+  renderStudyDeckSelect(); renderStudy();
 }
 function displayScript(c){
   const s=state.settings.script;
@@ -655,13 +663,17 @@ document.getElementById('cardForm').addEventListener('submit',e=>{
 // ---------- Decks ----------
 function renderDecks(){
   const sel=state.settings.selectedDecks||['all'];
-  document.getElementById('deckList').innerHTML=state.decks.map(d=>{
-    const cards=state.cards.filter(c=>c.deckId===d.id);
-    const due=cards.filter(isDue).length;
-    return `<div class="cardbox deckrow" style="margin-bottom:12px">
-      <label class="flex"><input type="checkbox" data-deck-check="${d.id}" style="width:auto" ${sel.includes('all')||sel.includes(d.id)?'checked':''}><div><h2>${d.name}</h2><p class="muted small">${d.desc||''} · ${cards.length} cards · ${due} due</p></div></label>
-      <div class="flex"><button class="secondary" onclick="studyDeck('${d.id}')">Study</button><button class="secondary" onclick="renameDeck('${d.id}')">Rename</button><button class="danger" onclick="deleteDeck('${d.id}')">Delete</button></div></div>`;
-  }).join('') || '<div class="empty">No decks yet.</div>';
+  const row=(d,archived)=>{ const cards=state.cards.filter(c=>c.deckId===d.id); const due=cards.filter(isDue).length;
+    return `<div class="cardbox deckrow" style="margin-bottom:12px${archived?';opacity:.65':''}">
+      ${archived?`<div class="flex"><div><h2>${d.name} <span class="muted small">· Archived</span></h2><p class="muted small">${d.desc||''} · ${cards.length} cards · ${due} due</p></div></div>`
+      :`<label class="flex"><input type="checkbox" data-deck-check="${d.id}" style="width:auto" ${sel.includes('all')||sel.includes(d.id)?'checked':''}><div><h2>${d.name}</h2><p class="muted small">${d.desc||''} · ${cards.length} cards · ${due} due</p></div></label>`}
+      <div class="flex">${archived?`<button class="secondary" onclick="archiveDeck('${d.id}')">Unarchive</button>`
+      :`<button class="secondary" onclick="studyDeck('${d.id}')">Study</button><button class="secondary" onclick="archiveDeck('${d.id}')">Archive</button>`}
+      <button class="secondary" onclick="renameDeck('${d.id}')">Rename</button><button class="danger" onclick="deleteDeck('${d.id}')">Delete</button></div></div>`; };
+  const active=state.decks.filter(d=>!d.archived), arch=state.decks.filter(d=>d.archived);
+  document.getElementById('deckList').innerHTML=
+    (active.length?active.map(d=>row(d,false)).join(''):'<div class="empty">No active decks yet.</div>')
+    + (arch.length?`<h3 class="small" style="margin:18px 0 10px">Archived decks (hidden from selection, cards kept)</h3>`+arch.map(d=>row(d,true)).join(''):'');
   document.querySelectorAll('[data-deck-check]').forEach(cb=>cb.addEventListener('change',()=>{
     const ids=[...document.querySelectorAll('[data-deck-check]:checked')].map(x=>x.dataset.deckCheck);
     // Rebuild the queue immediately — otherwise Study kept showing the old
@@ -669,13 +681,27 @@ function renderDecks(){
     setSelectedDecks(ids); buildQueue(); renderDecks();
   }));
 }
+function archiveDeck(id){
+  const d=state.decks.find(x=>x.id===id); if(!d) return;
+  d.archived=!d.archived;
+  if(d.archived){
+    // Remove from the study selection; if 'all' was selected, fall back to the
+    // remaining active decks so the queue keeps working.
+    const cur=state.settings.selectedDecks||[];
+    if(cur.includes('all')) setSelectedDecks(activeDecks().map(x=>x.id));
+    else if(cur.includes(id)) setSelectedDecks(cur.filter(x=>x!==id));
+    else save();
+  } else { save(); }
+  fillDeckSelects(); renderDecks(); buildQueue();
+}
 function studyDeck(id){ setSelectedDecks([id]); document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.view==='study')); document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('active',s.id==='view-study')); buildQueue(); }
 document.getElementById('studySelectedDecks').addEventListener('click',()=>{ document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.view==='study')); document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('active',s.id==='view-study')); buildQueue(); });
+document.getElementById('editSelectionBtn').addEventListener('click',()=>{ document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.view==='decks')); document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('active',s.id==='view-decks')); renderDecks(); });
 function renameDeck(id){ const d=state.decks.find(x=>x.id===id); const n=prompt('Deck name', d.name); if(n&&n.trim()){ d.name=n.trim(); save(); fillDeckSelects(); renderDecks(); renderBrowse(); } }
 function deleteDeck(id){ if(!confirm('Delete this deck and all its cards?')) return; state.cards=state.cards.filter(c=>c.deckId!==id); state.decks=state.decks.filter(d=>d.id!==id); state.settings.selectedDecks=(state.settings.selectedDecks||[]).filter(x=>x!==id); if(!state.settings.selectedDecks.length) state.settings.selectedDecks=['all']; save(); fillDeckSelects(); renderDecks(); buildQueue(); }
 document.getElementById('deckForm').addEventListener('submit',e=>{
   e.preventDefault(); const name=document.getElementById('newDeckName').value.trim(); if(!name) return;
-  state.decks.push({id:uid(), name, desc:document.getElementById('newDeckDesc').value.trim()}); save(); fillDeckSelects(); renderDecks(); e.target.reset();
+  state.decks.push({id:uid(), name, desc:document.getElementById('newDeckDesc').value.trim(), archived:false}); save(); fillDeckSelects(); renderDecks(); e.target.reset();
 });
 
 // ---------- Stats ----------
@@ -713,8 +739,8 @@ function importCards(list,msgEl){
   list.forEach(raw=>{
     if(!raw.simplified||!raw.meaning){ skipped++; return; }
     let deckId=state.decks.find(d=>d.name.toLowerCase()===(raw.deck||'').toLowerCase())?.id;
-    if(!deckId && raw.deck && String(raw.deck).trim()){ deckId=uid(); state.decks.push({id:deckId,name:String(raw.deck).trim(),desc:'Imported'}); }
-    if(!deckId) deckId=state.decks[0]?.id;
+    if(!deckId && raw.deck && String(raw.deck).trim()){ deckId=uid(); state.decks.push({id:deckId,name:String(raw.deck).trim(),desc:'Imported',archived:false}); }
+    if(!deckId) deckId=activeDecks()[0]?.id;
     if(!deckId){ skipped++; return; }
     const dup=state.cards.some(c=>c.simplified===raw.simplified && c.deckId===deckId && c.meaning===raw.meaning);
     if(dup){ skipped++; return; }
