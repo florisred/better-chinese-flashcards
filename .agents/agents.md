@@ -4,6 +4,8 @@
 Web app split into `index.html` (markup only), `css/app.css`, and classic scripts in `js/` (`core`, `study`, `browse`, `add`, `decks`, `stats`, `io`, `xlsx`, `docs-init`), loaded in that order — they share one global scope, so load order matters. Electron shell: `main.js` + `preload.js` (IPC bridge, `window.store`). No build step, no dependencies. Storage: Electron writes `data.json` (atomic, `.bak` previous copy) in `app.getPath('userData')` via main-process IPC; plain-browser fallback is localStorage key `better-chinese-flashcards-v1` (migrated once into the file store on first Electron launch).
 
 ## Conventions
+- Never change the app identity or saved-data location: `package.json` `name` (`better-chinese-flashcards`), `build.productName` (`Better Chinese Flashcards`), `build.appId` (`com.betterchinese.flashcards`), or the `data.json` location (`path.join(app.getPath('userData'), 'data.json')` in `main.js`). Renaming any of these would break installs/upgrades and orphan saved progress.
+- Saved-data format changes must be backward-compatible: loading must accept files from older versions without losing progress (cards, review state, decks, settings, log/sessions). Every such change must add or keep a test in `tests/run.js` that loads an old-format file and asserts progress survives normalisation/migration; do not ship a format change without that test.
 - Keep the app dependency-free: no npm packages for the page itself; Excel reading/writing is hand-written ZIP/XML.
 - Never use `alert()` for user feedback; use the `…Msg` divs / header pills.
 - Preserve stored data shape (`decks`, `cards`, `settings`, `log`, `sessions`, `session`). Migrate with `normalizeSettings` / load normalisation, not by dropping fields.
