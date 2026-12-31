@@ -542,10 +542,14 @@ function renderStudy(){
         <button class="grade e" onclick="rate('easy')">Easy<small>${nextInterval(c,'easy')}d</small></button>
       </div>`:''}
     </div>`;
-  document.getElementById('flashCard').addEventListener('click',e=>{ if(!flipped && e.target.tagName!=='BUTTON') flipCard(); });
+  // Clicking anywhere on the card flips it — but never when the click came from a
+  // button (grade buttons contain a <small> label, so tagName alone is not enough).
+  // Without the closest('button') check, a grade click bubbled to this listener
+  // after rate() had reset flipped=false, flipping the NEXT card to the back.
+  document.getElementById('flashCard').addEventListener('click',e=>{ if(!flipped && !e.target.closest('button')) flipCard(); });
 }
 function flipCard(){ flipped=!flipped; renderStudy(); }
-function rate(g){ if(!currentCard) return; gradeCard(currentCard,g); qIndex++; flipped=false; renderStudy(); }
+function rate(g){ if(!currentCard) return; gradeCard(currentCard,g); qIndex++; flipped=false; if(document.activeElement) document.activeElement.blur(); renderStudy(); }
 function speak(text){ try{ const u=new SpeechSynthesisUtterance(text); u.lang='zh-CN'; u.rate=0.9; speechSynthesis.speak(u);}catch(e){} }
 function editCard(id){
   const c=state.cards.find(x=>x.id===id); if(!c) return;
