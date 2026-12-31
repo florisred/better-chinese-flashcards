@@ -104,16 +104,16 @@ const STAT_PANELS=[
      ${kpi('Active in last 30d',last30Active+' / 30d', pct(last30Active,30))}
      ${kpi('Last 7 vs prior 7',last7+' vs '+prev7, last7>prev7?'↑ up':last7<prev7?'↓ down':'→ flat')}
    </div>
-   <table class="stat-table" style="margin-top:12px"><thead><tr><th>Period</th><th>Reviews</th><th>Retention</th></tr></thead>
-   <tbody>${weeks.map(w=>`<tr><td>${w.label}</td><td>${w.reviews}</td><td>${w.pct===null?'—':w.pct+'%'}</td></tr>`).join('')}</tbody></table>`;
+   <div class="table-scroll"><table class="stat-table" style="margin-top:12px"><thead><tr><th>Period</th><th>Reviews</th><th>Retention</th></tr></thead>
+   <tbody>${weeks.map(w=>`<tr><td>${w.label}</td><td>${w.reviews}</td><td>${w.pct===null?'—':w.pct+'%'}</td></tr>`).join('')}</tbody></table></div>`;
  }},
  {id:'activity',group:'Overview',title:'Activity chart',render(d){
    const {days}=d;
    if(days.length>180){
      const byMonth={}; days.forEach(dy=>{ const e=d.logByDate.get(dy.date); const key=dy.date.slice(0,7); byMonth[key]=byMonth[key]||{reviews:0,correct:0}; if(e){ byMonth[key].reviews+=e.reviews; byMonth[key].correct+=e.correct; } });
      return `<p class="stat-note">Range is too long for a daily chart. Showing monthly totals.</p>
-       <table class="stat-table"><thead><tr><th>Month</th><th>Reviews</th><th>Retention</th></tr></thead>
-       <tbody>${Object.keys(byMonth).sort().map(k=>`<tr><td>${k}</td><td>${byMonth[k].reviews}</td><td>${byMonth[k].reviews?pct(byMonth[k].correct,byMonth[k].reviews):'—'}</td></tr>`).join('')}</tbody></table>`;
+       <div class="table-scroll"><table class="stat-table"><thead><tr><th>Month</th><th>Reviews</th><th>Retention</th></tr></thead>
+       <tbody>${Object.keys(byMonth).sort().map(k=>`<tr><td>${k}</td><td>${byMonth[k].reviews}</td><td>${byMonth[k].reviews?pct(byMonth[k].correct,byMonth[k].reviews):'—'}</td></tr>`).join('')}</tbody></table></div>`;
    }
    const vals=days.map(dy=>d.logByDate.get(dy.date)?.reviews||0);
    const max=Math.max(1,...vals);
@@ -187,8 +187,8 @@ const STAT_PANELS=[
    }).sort((a,b)=>b.due-a.due);
    const largest=rows.sort((a,b)=>b.cs.length-a.cs.length)[0];
    const best=rows.filter(r=>r.cs.length>=5).sort((a,b)=>(b.mast/b.cs.length)-(a.mast/a.cs.length))[0];
-   return `<table class="stat-table"><thead><tr><th>Deck</th><th>Cards</th><th>Due</th><th>Overdue</th><th>New</th><th>Mastered</th><th>Avg ease</th><th>Avg reps</th><th>Lapses</th><th>Deck due date</th><th>Last review</th></tr></thead>
-   <tbody>${rows.map(r=>`<tr><td><b>${escHtml(r.deck.name)}</b>${r.deck.archived?' <span class="badge">archived</span>':''}</td><td>${r.cs.length}</td><td>${r.due}</td><td>${r.overdue}</td><td>${r.nw}</td><td>${pct(r.mast,r.cs.length)} (${r.mast})</td><td>${r.rev.length?r.rev.map(c=>c.state.ease).reduce((a,b)=>a+b,0)/r.rev.length:'—'}</td><td>${r.cs.length?avgOf(r.cs.map(c=>c.state.reps)).toFixed(1):'—'}</td><td>${r.lapses}</td><td>${escHtml(deckDueInfo(r.deck)?.text||'—')}</td><td>${r.last?fmtDue(r.last):'—'}</td></tr>`).join('')}</tbody></table>
+   return `<div class="table-scroll"><table class="stat-table"><thead><tr><th>Deck</th><th>Cards</th><th>Due</th><th>Overdue</th><th>New</th><th>Mastered</th><th>Avg ease</th><th>Avg reps</th><th>Lapses</th><th>Deck due date</th><th>Last review</th></tr></thead>
+   <tbody>${rows.map(r=>`<tr><td><b>${escHtml(r.deck.name)}</b>${r.deck.archived?' <span class="badge">archived</span>':''}</td><td>${r.cs.length}</td><td>${r.due}</td><td>${r.overdue}</td><td>${r.nw}</td><td>${pct(r.mast,r.cs.length)} (${r.mast})</td><td>${r.rev.length?r.rev.map(c=>c.state.ease).reduce((a,b)=>a+b,0)/r.rev.length:'—'}</td><td>${r.cs.length?avgOf(r.cs.map(c=>c.state.reps)).toFixed(1):'—'}</td><td>${r.lapses}</td><td>${escHtml(deckDueInfo(r.deck)?.text||'—')}</td><td>${r.last?fmtDue(r.last):'—'}</td></tr>`).join('')}</tbody></table></div>
    <p class="stat-note">Largest deck: ${largest?escHtml(largest.deck.name)+' ('+largest.cs.length+')':'—'} · Highest mastered share (≥5 cards): ${best?escHtml(best.deck.name)+' ('+pct(best.mast,best.cs.length)+')':'—'} · Most due: ${rows[0]?escHtml(rows[0].deck.name)+' ('+rows[0].due+')':'—'}.</p>`;
  }},
  {id:'hsk',group:'Mastery',title:'By HSK level',render(d){
@@ -198,8 +198,8 @@ const STAT_PANELS=[
      const rev=cs.filter(c=>!isNew(c));
      return {label:l===null?'Unrated':'HSK '+l,cs,rev,due:cs.filter(isDue).length,mast:cs.filter(c=>c.state.interval>=21).length,lapses:cs.reduce((a,c)=>a+c.state.lapses,0)};
    });
-   return `<table class="stat-table"><thead><tr><th>Level</th><th>Cards</th><th>Due</th><th>Mastered</th><th>Reviewed</th><th>Avg ease</th><th>Avg reps</th><th>Lapses</th></tr></thead>
-   <tbody>${levels.map(l=>`<tr><td><b>${l.label}</b></td><td>${l.cs.length}</td><td>${l.due}</td><td>${pct(l.mast,l.cs.length)} (${l.mast})</td><td>${pct(l.rev.length,l.cs.length)}</td><td>${l.rev.length?avgOf(l.rev.map(c=>c.state.ease)).toFixed(2):'—'}</td><td>${l.cs.length?avgOf(l.cs.map(c=>c.state.reps)).toFixed(1):'—'}</td><td>${l.lapses}</td></tr>`).join('')}</tbody></table>
+   return `<div class="table-scroll"><table class="stat-table"><thead><tr><th>Level</th><th>Cards</th><th>Due</th><th>Mastered</th><th>Reviewed</th><th>Avg ease</th><th>Avg reps</th><th>Lapses</th></tr></thead>
+   <tbody>${levels.map(l=>`<tr><td><b>${l.label}</b></td><td>${l.cs.length}</td><td>${l.due}</td><td>${pct(l.mast,l.cs.length)} (${l.mast})</td><td>${pct(l.rev.length,l.cs.length)}</td><td>${l.rev.length?avgOf(l.rev.map(c=>c.state.ease)).toFixed(2):'—'}</td><td>${l.cs.length?avgOf(l.cs.map(c=>c.state.reps)).toFixed(1):'—'}</td><td>${l.lapses}</td></tr>`).join('')}</tbody></table></div>
    <p class="stat-note">${levels.filter(l=>l.label!=='Unrated').reduce((a,l)=>a+l.cs.length,0)} of ${cards.length} cards have an HSK level.</p>`;
  }},
  {id:'content',group:'Decks & content',title:'Content completeness',render(d){
@@ -255,8 +255,8 @@ const STAT_PANELS=[
      ${kpi('Best session',Math.max(...sess.map(s=>s.correct))+' not Again')}
      ${kpi('Current session',state.session.done+' / '+state.session.total)}
    </div>
-   <table class="stat-table" style="margin-top:12px"><thead><tr><th>Date</th><th>Reviewed</th><th>Not Again</th><th>Accuracy</th></tr></thead>
-   <tbody>${last12.map(s=>`<tr><td>${s.date}</td><td>${s.done} / ${s.total}</td><td>${s.correct}</td><td>${pct(s.correct,s.total)}</td></tr>`).join('')}</tbody></table>`;
+   <div class="table-scroll"><table class="stat-table" style="margin-top:12px"><thead><tr><th>Date</th><th>Reviewed</th><th>Not Again</th><th>Accuracy</th></tr></thead>
+   <tbody>${last12.map(s=>`<tr><td>${s.date}</td><td>${s.done} / ${s.total}</td><td>${s.correct}</td><td>${pct(s.correct,s.total)}</td></tr>`).join('')}</tbody></table></div>`;
  }},
  {id:'growth',group:'Decks & content',title:'Collection growth',render(d){
    const {cards}=d; if(!cards.length) return emptyScope();
@@ -271,8 +271,8 @@ const STAT_PANELS=[
      ${kpi('Oldest card',oldest?escHtml(oldest.simplified):'—', oldest?daysDiff(new Date(),new Date(oldest.createdAt))+' days old':'')}
      ${kpi('Cards per creation day (max)',topDay?topDay[1]:'—', topDay?topDay[0]:'')}
    </div>
-   <table class="stat-table" style="margin-top:12px"><thead><tr><th>Month</th><th>Cards added</th></tr></thead>
-   <tbody>${Object.entries(months).map(([k,n])=>`<tr><td>${k}</td><td>${n}</td></tr>`).join('')}</tbody></table>
+   <div class="table-scroll"><table class="stat-table" style="margin-top:12px"><thead><tr><th>Month</th><th>Cards added</th></tr></thead>
+   <tbody>${Object.entries(months).map(([k,n])=>`<tr><td>${k}</td><td>${n}</td></tr>`).join('')}</tbody></table></div>
    ${topDay&&topDay[1]>=cards.length/2?`<p class="stat-note">${topDay[1]} of ${cards.length} cards share one creation day (${topDay[0]}). Monthly growth for that batch is not meaningful.</p>`:''}`;
  }},
  {id:'attention',group:'Action',title:'Needs attention',render(d){

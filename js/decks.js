@@ -13,10 +13,11 @@ function renderDecks(){
     return `<div class="cardbox deckrow" style="margin-bottom:12px${archived?';opacity:.65':''}">
       ${archived?`<div class="flex"><div>${heading}<p class="muted small">${escHtml(d.desc||'')} · ${cards.length} cards · ${due} due${dueLine}</p></div></div>`
       :`<label class="flex"><input type="checkbox" data-deck-check="${escHtml(d.id)}" style="width:auto" ${sel.includes('all')||sel.includes(d.id)?'checked':''}><div>${heading}<p class="muted small">${escHtml(d.desc||'')} · ${cards.length} cards · ${due} due${dueLine}</p></div></label>`}
-      <div class="flex">${archived?`<button class="secondary" data-action="archive-deck" data-id="${escHtml(d.id)}">Unarchive</button>`
-      :`<button class="secondary" data-action="study-deck" data-id="${escHtml(d.id)}">Study</button><button class="secondary" data-action="archive-deck" data-id="${escHtml(d.id)}">Archive</button>`}
-      <button class="secondary" data-action="rename-deck" data-id="${escHtml(d.id)}">Rename</button><button class="danger" data-action="delete-deck" data-id="${escHtml(d.id)}">Delete</button></div>
-      <div class="flex" style="margin-top:8px"><label class="small">Due date <input type="date" data-deck-due="${escHtml(d.id)}" value="${escHtml(d.dueDate||'')}" style="width:auto" aria-label="Due date for ${escHtml(d.name)}"></label></div></div>`; }; 
+      <div class="flex">${archived?'':`<button class="secondary" data-action="study-deck" data-id="${escHtml(d.id)}">Study</button>`}
+        <details class="more-menu"><summary>More</summary>
+          <div class="flex">${archived?`<button class="secondary" data-action="archive-deck" data-id="${escHtml(d.id)}">Unarchive</button>`:`<button class="secondary" data-action="archive-deck" data-id="${escHtml(d.id)}">Archive</button>`}<button class="secondary" data-action="rename-deck" data-id="${escHtml(d.id)}">Rename</button><button class="danger" data-action="delete-deck" data-id="${escHtml(d.id)}">Delete</button></div>
+          <div class="flex" style="margin-top:8px"><label class="small">Due date <input type="date" data-deck-due="${escHtml(d.id)}" value="${escHtml(d.dueDate||'')}" style="width:auto" aria-label="Due date for ${escHtml(d.name)}"></label></div>
+        </details></div></div>`; }; 
   const active=state.decks.filter(d=>!d.archived).sort(byDue), arch=state.decks.filter(d=>d.archived).sort(byDue);
   document.getElementById('deckList').innerHTML=
     (active.length?active.map(d=>row(d,false)).join(''):'<div class="empty">No active decks yet.</div>')
