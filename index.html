@@ -401,8 +401,9 @@ function normalizeSettings(s){
   st.frontExtra=st.frontExtra||(st.showPinyinFront?'pinyin':(st.showMeaningFront?'english':'none'));
   st.backExtra=st.backExtra||'pinyin';
   st.newPerDay=st.newPerDay||20; st.theme=st.theme||'light';
-  st.selectedDecks=(Array.isArray(st.selectedDecks)&&st.selectedDecks.length)?st.selectedDecks:[st.selectedDeck||'all'];
-  st.selectedDeck=st.selectedDecks.includes('all')?'all':st.selectedDecks[0];
+  // Keep an explicit empty array: it means "no decks selected", not "all".
+  st.selectedDecks=Array.isArray(st.selectedDecks)?st.selectedDecks:[st.selectedDeck||'all'];
+  st.selectedDeck=st.selectedDecks.includes('all')?'all':(st.selectedDecks[0]||'all');
   return s;
 }
 function load(){ try{ const raw=localStorage.getItem(LS_KEY); if(raw) return normalizeSettings(JSON.parse(raw)); }catch(e){} const s=seedState(); localStorage.setItem(LS_KEY,JSON.stringify(s)); return s; }
@@ -426,16 +427,35 @@ function refreshHeader(){
   document.getElementById('duePill').textContent='Due: '+due;
   document.getElementById('totalPill').textContent='Cards: '+state.cards.length;
 }
-function selectedDeckIds(){ const sel=state.settings.selectedDecks||['all']; return sel.includes('all')||!sel.length ? 'all' : sel; }
+// Individual checkboxes are authoritative; "All decks" is only a shortcut that
+// checks/unchecks every individual box. Previously the All checkbox dominated:
+// unchecking one deck while All was checked did nothing, because the handler
+// saw 'all' among the checked boxes and reset to ['all'].
+function isAllSelected(){
+  const sel=state.settings.selectedDecks||['all'];
+  return sel.includes('all') || (state.decks.length>0 && sel.length===state.decks.length && state.decks.every(d=>sel.includes(d.id)));
+}
+function setSelectedDecks(ids){
+  // ids = checked individual deck ids (may be empty = nothing selected)
+  state.settings.selectedDecks = ids.length===state.decks.length ? ['all'] : ids;
+  state.settings.selectedDeck = isAllSelected() ? 'all' : (ids[0]||'all');
+  save();
+}
+function selectedDeckIds(){ return isAllSelected() ? 'all' : (state.settings.selectedDecks||[]); }
 function renderDeckPicker(){
   const el=document.getElementById('deckPicker'); if(!el) return;
-  const sel=state.settings.selectedDecks||['all']; const all=sel.includes('all');
+  const sel=state.settings.selectedDecks||['all']; const all=isAllSelected();
   el.innerHTML=`<label class="flex small"><input type="checkbox" data-deck="all" style="width:auto" ${all?'checked':''}> All decks</label>`+
     state.decks.map(d=>`<label class="flex small"><input type="checkbox" data-deck="${d.id}" style="width:auto" ${(all||sel.includes(d.id))?'checked':''}> ${d.name} <span class="muted">(${state.cards.filter(c=>c.deckId===d.id).length})</span></label>`).join('');
   el.querySelectorAll('input[data-deck]').forEach(cb=>cb.addEventListener('change',()=>{
-    const ids=[...el.querySelectorAll('input[data-deck]:checked')].map(x=>x.dataset.deck);
-    state.settings.selectedDecks=ids.includes('all')||!ids.length?['all']:ids;
-    save(); buildQueue();
+    if(cb.dataset.deck==='all' && cb.checked){
+      // Checking All selects every deck. Unchecking All only drops the
+      // shortcut — the individual boxes keep their state, so the user can
+      // then uncheck decks one by one.
+      el.querySelectorAll('input[data-deck]').forEach(x=>{ if(x.dataset.deck!=='all') x.checked=true; });
+    }
+    const ids=[...el.querySelectorAll('input[data-deck]:checked')].filter(x=>x.dataset.deck!=='all').map(x=>x.dataset.deck);
+    setSelectedDecks(ids); buildQueue();
   }));
 }
 function fillDeckSelects(){
@@ -489,7 +509,7 @@ function buildQueue(){
   queue=[...due,...news]; qIndex=0; flipped=false; state.session={done:0,total:queue.length,correct:0};
   currentCard=queue[0]||null;
   const qi=document.getElementById('queueInfo');
-  if(qi) qi.textContent=`Queue: ${due.length} due · ${news.length} new (limit ${state.settings.newPerDay}/day) · ${pool.filter(c=>c.state.reps===0).length} new total · ${sel==='all'?'all decks':sel.map(deckName).join(', ')}`;
+  if(qi) qi.textContent=`Queue: ${due.length} due · ${news.length} new (limit ${state.settings.newPerDay}/day) · ${pool.filter(c=>c.state.reps===0).length} new total · ${sel==='all'?'all decks':(sel.length?sel.map(deckName).join(', '):'no decks selected')}`;
   renderDeckPicker(); renderStudy();
 }
 function displayScript(c){
@@ -644,10 +664,12 @@ function renderDecks(){
   }).join('') || '<div class="empty">No decks yet.</div>';
   document.querySelectorAll('[data-deck-check]').forEach(cb=>cb.addEventListener('change',()=>{
     const ids=[...document.querySelectorAll('[data-deck-check]:checked')].map(x=>x.dataset.deckCheck);
-    state.settings.selectedDecks=ids.length===state.decks.length?['all']:(ids.length?ids:['all']); save(); renderDeckPicker();
+    // Rebuild the queue immediately — otherwise Study kept showing the old
+    // selection until the next buildQueue() (e.g. tab switch did nothing).
+    setSelectedDecks(ids); buildQueue(); renderDecks();
   }));
 }
-function studyDeck(id){ state.settings.selectedDecks=[id]; save(); document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.view==='study')); document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('active',s.id==='view-study')); buildQueue(); }
+function studyDeck(id){ setSelectedDecks([id]); document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.view==='study')); document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('active',s.id==='view-study')); buildQueue(); }
 document.getElementById('studySelectedDecks').addEventListener('click',()=>{ document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.view==='study')); document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('active',s.id==='view-study')); buildQueue(); });
 function renameDeck(id){ const d=state.decks.find(x=>x.id===id); const n=prompt('Deck name', d.name); if(n&&n.trim()){ d.name=n.trim(); save(); fillDeckSelects(); renderDecks(); renderBrowse(); } }
 function deleteDeck(id){ if(!confirm('Delete this deck and all its cards?')) return; state.cards=state.cards.filter(c=>c.deckId!==id); state.decks=state.decks.filter(d=>d.id!==id); state.settings.selectedDecks=(state.settings.selectedDecks||[]).filter(x=>x!==id); if(!state.settings.selectedDecks.length) state.settings.selectedDecks=['all']; save(); fillDeckSelects(); renderDecks(); buildQueue(); }
