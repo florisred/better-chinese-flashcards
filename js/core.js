@@ -369,11 +369,18 @@ function logReview(grade){
 
 // ---------- Scheduling (SM-2 style) ----------
 function nextInterval(c,grade){
-  const prev=c.state.interval||0;
   if(grade==='again') return 1;
-  if(grade==='hard') return Math.max(1, Math.round(prev*1.2));
-  if(grade==='good') return c.state.reps===0 ? 1 : Math.max(1, Math.round(prev*c.state.ease));
-  if(grade==='easy') return c.state.reps===0 ? 4 : Math.max(1, Math.round(prev*c.state.ease*1.3));
+  if(c.state.reps===0){
+    if(grade==='hard' || grade==='good') return 1;
+    if(grade==='easy') return 4;
+    return 1;
+  }
+  const prev=Math.max(1, c.state.interval||0);
+  const hard=Math.max(prev+1, Math.round(prev*1.2));
+  if(grade==='hard') return hard;
+  const good=Math.max(hard+1, Math.round(prev*c.state.ease));
+  if(grade==='good') return good;
+  if(grade==='easy') return Math.max(good+1, Math.round(prev*c.state.ease*1.3));
   return 1;
 }
 function gradeCard(c,grade){

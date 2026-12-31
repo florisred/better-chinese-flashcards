@@ -31,6 +31,13 @@ check('good new =1', nextInterval({state:{reps:0,interval:0,ease:2.5}},'good')==
 check('easy new =4', nextInterval({state:{reps:0,interval:0,ease:2.5}},'easy')===4);
 check('hard grows', nextInterval({state:{reps:2,interval:10,ease:2.5}},'hard')>10);
 check('good keeps', nextInterval({state:{reps:2,interval:10,ease:2.5}},'good')>=10);
+check('hard new =1', nextInterval({state:{reps:0,interval:0,ease:2.5}},'hard')===1);
+for(const prev of [1,3,10]) for(const ease of [1.3,2.5]){
+  const card={state:{reps:2,interval:prev,ease}};
+  const hard=nextInterval(card,'hard'), good=nextInterval(card,'good'), easy=nextInterval(card,'easy');
+  check(`intervals increase prev=${prev} ease=${ease}`, hard>prev && hard<good && good<easy);
+  check(`again stays 1 prev=${prev} ease=${ease}`, nextInterval(card,'again')===1);
+}
 check('median even', medianOf([1,2,3,4])===2.5);
 check('median odd', medianOf([1,2,3])===2);
 check('median empty', medianOf([])===0);
