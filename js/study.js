@@ -84,7 +84,7 @@ function renderStudy(){
     : (stage===1?'Back':'Front');
   area.innerHTML=`
     <div class="flash" id="flashCard">
-      <div class="meta">${escHtml(deckName(c.deckId))} · Card ${qIndex+1} of ${queue.length} · ${stageLabel} · ${statusOf(c)}${c.hsk?' · HSK '+c.hsk:''}${c.tags.length?' · '+escHtml(c.tags.join(', ')):''}</div>
+      <div class="meta">${escHtml(deckName(c.deckId))} · Card ${qIndex+1} of ${queue.length} · ${stageLabel} · ${statusOf(c)}${c.hsk?' · HSK '+escHtml(c.hsk):''}${c.tags.length?' · '+escHtml(c.tags.join(', ')):''}</div>
       ${body}
       ${finalExtras}
       ${!final?`<button class="flipbtn" data-action="advance">${state.settings.threeSided?'Reveal next side':'Flip card'}</button>`:''}

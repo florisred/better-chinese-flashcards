@@ -203,7 +203,7 @@ function restoreBackup(data){
   if(!isValidState({decks:data.decks,cards:data.cards,settings:data.settings,log:Array.isArray(data.log)?data.log:[],sessions:[]})) return;
   state.decks=data.decks.filter(d=>isSafeId(d.id));
   normalizeDeckDueDates(state.decks);
-  state.cards=data.cards.filter(c=>isSafeId(c.id) && validImportedState(c.state));
+  state.cards=data.cards.filter(c=>isSafeId(c.id) && validImportedState(c.state)).map(c=>({...c, hsk:parseInt(c.hsk)||null}));
   state.settings=normalizeSettings({...state.settings, ...data.settings});
   state.log=Array.isArray(data.log)?data.log:[];
   state.sessions=Array.isArray(data.sessions)?data.sessions:[];
