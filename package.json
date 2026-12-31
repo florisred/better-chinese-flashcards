@@ -9,11 +9,11 @@
   "scripts": {
     "test": "node tests/run.js",
     "start": "electron .",
-    "build:linux": "electron-builder --linux",
-    "build:mac": "electron-builder --mac",
-    "build:win": "electron-builder --win",
-    "build:all": "electron-builder --mac --linux --win",
-    "dist": "electron-builder"
+    "build:linux": "electron-builder --linux --publish never",
+    "build:mac": "electron-builder --mac --publish never",
+    "build:win": "electron-builder --win --publish never",
+    "build:all": "electron-builder --mac --linux --win --publish never",
+    "dist": "electron-builder --publish never"
   },
   "devDependencies": {
     "electron": "^32.0.0",
