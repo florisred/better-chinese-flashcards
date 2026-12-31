@@ -14,9 +14,9 @@ function extract(name){
 }
 const aliases=(()=>{ for(const src of jsFiles){ const s=src.indexOf('const XLSX_ALIASES='), e=src.indexOf('};',s)+2; if(s>=0) return src.slice(s,e); } throw new Error('missing XLSX_ALIASES'); })();
 const seedFixes=(()=>{ for(const src of jsFiles){ const s=src.indexOf('const SEED_PINYIN_FIXES='), e=src.indexOf('];',s)+2; if(s>=0) return src.slice(s,e); } throw new Error('missing SEED_PINYIN_FIXES'); })();
-const src=[aliases,seedFixes,extract('isNew'),extract('nextInterval'),extract('medianOf'),extract('parseCSV'),extract('isSafeId'),extract('validImportedState'),extract('colLetter'),extract('rowsToCards'),extract('parseDeckDueDate'),extract('deckDueInfo'),extract('fixSeedPinyin'),extract('remainingNewCards')].join('\n');
-const factory=new Function(src+'; return {isNew,nextInterval,medianOf,parseCSV,isSafeId,validImportedState,colLetter,rowsToCards,parseDeckDueDate,deckDueInfo,fixSeedPinyin,remainingNewCards};');
-const {isNew,nextInterval,medianOf,parseCSV,isSafeId,validImportedState,colLetter,rowsToCards,parseDeckDueDate,deckDueInfo,fixSeedPinyin,remainingNewCards}=factory();
+const src=[aliases,seedFixes,extract('isNew'),extract('nextInterval'),extract('medianOf'),extract('parseCSV'),extract('isSafeId'),extract('validImportedState'),extract('colLetter'),extract('rowsToCards'),extract('parseDeckDueDate'),extract('deckDueInfo'),extract('fixSeedPinyin'),extract('remainingNewCards'),extract('xmlEscape'),extract('crc32'),extract('zipStore'),extract('xlsxCell'),extract('buildXLSX')].join('\n');
+const factory=new Function(src+'; return {isNew,nextInterval,medianOf,parseCSV,isSafeId,validImportedState,colLetter,rowsToCards,parseDeckDueDate,deckDueInfo,fixSeedPinyin,remainingNewCards,buildXLSX};');
+const {isNew,nextInterval,medianOf,parseCSV,isSafeId,validImportedState,colLetter,rowsToCards,parseDeckDueDate,deckDueInfo,fixSeedPinyin,remainingNewCards,buildXLSX}=factory();
 let fails=0;
 function check(name,cond){ if(!cond){ fails++; console.error('FAIL',name); } else console.log('ok',name); }
 check('isNew never studied', isNew({state:{reps:0,lapses:0}}));
@@ -60,5 +60,11 @@ check('due today', deckDueInfo({dueDate:todayKey})?.text.includes('(today)'));
 check('due no date', deckDueInfo({})===null && deckDueInfo({dueDate:'bogus'})===null);
 check('seed pinyin fixed on exact old entry', (()=>{ const s={cards:[{simplified:'电脑',pinyin:'diǎnǎo'}]}; fixSeedPinyin(s); return s.cards[0].pinyin==='diànnǎo'; })());
 check('seed pinyin untouched when user edited', (()=>{ const s={cards:[{simplified:'电脑',pinyin:'diànǎo'},{simplified:'牛奶',pinyin:'niǔnǎi'}]}; fixSeedPinyin(s); return s.cards[0].pinyin==='diànǎo' && s.cards[1].pinyin==='niǔnǎi'; })());
-if(fails) process.exit(1);
-console.log('All tests passed');
+(async()=>{
+  const blob=buildXLSX([['simplified','meaning'],['你好','hello']]);
+  const text=new TextDecoder().decode(await blob.arrayBuffer());
+  check('xlsx rels content type correct', text.includes('application/vnd.openxmlformats-package.relationships+xml'));
+  check('xlsx rels content type wrong absent', !text.includes('application/opentpackage+xml'));
+  if(fails) process.exit(1);
+  console.log('All tests passed');
+})();
