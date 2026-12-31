@@ -2,6 +2,14 @@
 
 Flashcards for **simplified and traditional Chinese**, with spaced repetition (Anki-style), your own cards, and seeded HSK 1 / HSK 2 / common-phrase decks.
 
+## Download
+
+Download the latest release from [Releases](https://github.com/florisred/better-chinese-flashcards/releases) and use:
+
+- **Windows:** the `.exe` installer (or the portable `.exe`)
+- **Mac:** the `.dmg` (or `.zip`) — `arm64` for Apple Silicon, `x64` for Intel
+- **Linux:** the `.deb` package, or the `.AppImage`
+
 ## Run it — no build needed
 
 The app is plain files (`index.html`, `css/app.css`, `js/*.js`) with no build step. Open `index.html` in any browser, or:

@@ -9,7 +9,7 @@
     "test": "node tests/run.js",
     "start": "electron .",
     "build:linux": "electron-builder --linux --publish never",
-    "build:mac": "electron-builder --mac --publish never",
+    "build:mac": "electron-builder --mac --x64 --arm64 --publish never",
     "build:win": "electron-builder --win --publish never",
     "build:all": "electron-builder --mac --linux --win --publish never",
     "dist": "electron-builder --publish never"
@@ -35,9 +35,10 @@
     "mac": {
       "category": "public.app-category.education",
       "target": [
-        "dmg",
-        "zip"
+        { "target": "dmg", "arch": ["arm64", "x64"] },
+        { "target": "zip", "arch": ["arm64", "x64"] }
       ],
+      "artifactName": "${productName}-${version}-mac-${arch}.${ext}",
       "icon": "assets/icon.png"
     },
     "linux": {
