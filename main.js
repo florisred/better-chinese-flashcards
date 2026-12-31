@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
@@ -12,20 +12,36 @@ const path = require('path');
 // exactly, including for the existing backup export/import.
 function dataFile() { return path.join(app.getPath('userData'), 'data.json'); }
 
+// True only after a load found an existing data file it could not read.
+// Saves are refused while this is set, so starter-deck state cannot
+// overwrite the unreadable file. Reset on a later successful load.
+let loadFailed = false;
+
 ipcMain.on('store:load', (event) => {
   event.returnValue = null;
   try {
     const file = dataFile();
-    if (fs.existsSync(file)) event.returnValue = fs.readFileSync(file, 'utf8');
+    if (fs.existsSync(file)) {
+      event.returnValue = fs.readFileSync(file, 'utf8');
+      loadFailed = false;
+    }
   } catch (e) {
-    // Expected, not logged: on first run there is no data file yet, and
-    // an unreadable file likewise falls back to the renderer seeding.
-    // Logging this would report every first launch as an error.
+    // A missing file is handled above by existsSync, so this catch only
+    // runs when a data file exists but cannot be read. That is not a
+    // first launch: log it, warn the user, and refuse later saves
+    // instead of letting the renderer seed and overwrite the real data.
+    console.error('store:load failed to read saved data:', e);
+    loadFailed = true;
+    dialog.showErrorBox(
+      'Saved progress could not be read',
+      'Your saved progress could not be read. It has not been changed. Close the app and try again.'
+    );
   }
 });
 
 ipcMain.on('store:save', (event, payload) => {
   event.returnValue = false;
+  if (loadFailed) return; // Do not write, copy, or rename any file.
   if (typeof payload !== 'string') return;
   try { JSON.parse(payload); } catch (e) { console.error('store:save rejected invalid JSON payload:', e); return; } // never write invalid JSON
   try {
