@@ -374,7 +374,7 @@
   <div class="cardbox docs-section" id="docs-settings">
     <h2>Settings</h2>
     <ul>
-      <li>Your cards and progress are saved automatically in your browser. If stored data is corrupt, a backup copy is kept and fresh seeds load with a warning banner.</li>
+      <li>Your cards and progress are saved automatically. In the Electron app they live in a <code>data.json</code> file in the app's data folder (with a <code>.bak</code> copy of the previous version); opening <code>index.html</code> directly in a browser uses localStorage instead. If stored data is corrupt, a backup copy is kept and fresh seeds load with a warning banner.</li>
       <li>Use Dark / Light in the header to switch themes.</li>
     </ul>
   </div>

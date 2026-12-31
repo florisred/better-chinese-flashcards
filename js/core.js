@@ -227,13 +227,35 @@ function normalizeSettings(s){
 }
 let loadWarning=false;
 function isValidState(s){ return s && Array.isArray(s.decks) && Array.isArray(s.cards) && s.settings && typeof s.settings==='object' && Array.isArray(s.log) && s.cards.every(c=>c && typeof c.id==='string' && c.state && typeof c.state==='object'); }
-function load(){ let raw=null; try{ raw=localStorage.getItem(LS_KEY); }catch(e){}
+function load(){
+  // Electron: file-backed store via the preload bridge (window.store).
+  // Synchronous, so the existing load-at-startup flow is unchanged.
+  if(typeof window!=='undefined' && window.store && window.store.load){
+    let raw=null; try{ raw=window.store.load(); }catch(e){}
+    if(typeof raw==='string' && raw){
+      try{ const parsed=JSON.parse(raw); if(isValidState(parsed)) return normalizeSettings(parsed); loadWarning=true; }catch(e){ loadWarning=true; }
+      // Preserve the corrupt payload before reseeding — never silently overwrite it.
+      try{ window.store.backupCorrupt(raw); }catch(e){}
+    } else {
+      // No file yet: one-time migration from the legacy localStorage key.
+      try{ const legacy=localStorage.getItem(LS_KEY); if(legacy){ const parsed=JSON.parse(legacy); if(isValidState(parsed)){ const s=normalizeSettings(parsed); try{ window.store.save(JSON.stringify(s)); }catch(e){} return s; } } }catch(e){}
+    }
+    const s=seedState(); try{ window.store.save(JSON.stringify(s)); }catch(e){} return s;
+  }
+  // Plain-browser fallback (opening index.html directly): localStorage.
+  let raw=null; try{ raw=localStorage.getItem(LS_KEY); }catch(e){}
   if(raw){ try{ const parsed=JSON.parse(raw); if(isValidState(parsed)) return normalizeSettings(parsed); loadWarning=true; }catch(e){ loadWarning=true; }
-    // Preserve the corrupt payload before reseeding — never silently overwrite it.
     try{ localStorage.setItem(LS_KEY+'-backup',raw); }catch(e){} }
   const s=seedState(); try{ localStorage.setItem(LS_KEY,JSON.stringify(s)); }catch(e){} return s; }
 let state=load();
-function save(){ let ok=true; try{ localStorage.setItem(LS_KEY,JSON.stringify(state)); }catch(e){ ok=false; try{ localStorage.setItem(LS_KEY+'-secondary',JSON.stringify(state)); }catch(e2){} }
+function save(){
+  let ok=true;
+  if(typeof window!=='undefined' && window.store && window.store.save){
+    try{ ok=window.store.save(JSON.stringify(state))!==false; }catch(e){ ok=false; }
+    if(!ok){ try{ localStorage.setItem(LS_KEY+'-secondary',JSON.stringify(state)); }catch(e2){} }
+  } else {
+    try{ localStorage.setItem(LS_KEY,JSON.stringify(state)); }catch(e){ ok=false; try{ localStorage.setItem(LS_KEY+'-secondary',JSON.stringify(state)); }catch(e2){} }
+  }
   const w=document.getElementById('saveWarn'); if(w) w.hidden=ok;
   if(loadWarning){ const lw=document.getElementById('loadWarn'); if(lw) lw.hidden=false; }
   refreshHeader(); }

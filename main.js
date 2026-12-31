@@ -1,5 +1,44 @@
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, ipcMain } = require('electron');
+const fs = require('fs');
 const path = require('path');
+
+// Persistent storage: one JSON file in the app's userData folder
+// (e.g. ~/Library/Application Support/Better Chinese Flashcards/data.json).
+// This survives profile/browser-profile wipes, is inspectable and back-up-able,
+// and avoids localStorage's opaque, capped, profile-bound storage. Writes are
+// atomic (tmp file + rename) and the previous file is kept as data.json.bak,
+// so a crash mid-save cannot corrupt the last good state. No database needed:
+// the app keeps a single state object, and a JSON file preserves its shape
+// exactly, including for the existing backup export/import.
+function dataFile() { return path.join(app.getPath('userData'), 'data.json'); }
+
+ipcMain.on('store:load', (event) => {
+  event.returnValue = null;
+  try {
+    const file = dataFile();
+    if (fs.existsSync(file)) event.returnValue = fs.readFileSync(file, 'utf8');
+  } catch (e) { /* missing/unreadable -> renderer seeds */ }
+});
+
+ipcMain.on('store:save', (event, payload) => {
+  event.returnValue = false;
+  if (typeof payload !== 'string') return;
+  try { JSON.parse(payload); } catch (e) { return; } // never write invalid JSON
+  try {
+    const file = dataFile();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    if (fs.existsSync(file)) { try { fs.copyFileSync(file, file + '.bak'); } catch (e) {} }
+    const tmp = file + '.tmp';
+    fs.writeFileSync(tmp, payload, 'utf8');
+    fs.renameSync(tmp, file);
+    event.returnValue = true;
+  } catch (e) { /* renderer falls back to its secondary store */ }
+});
+
+ipcMain.on('store:backupCorrupt', (event, raw) => {
+  if (typeof raw !== 'string') return;
+  try { fs.writeFileSync(dataFile() + '.corrupt-' + Date.now() + '.json', raw, 'utf8'); } catch (e) {}
+});
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -10,10 +49,12 @@ function createWindow() {
     title: 'Better Chinese Flashcards',
     icon: path.join(__dirname, 'assets', 'icon.png'),
     webPreferences: {
-      // localStorage persistence is the app's storage; no Node access needed in the page.
+      // Page has no Node access; the preload bridge (window.store) is the
+      // only storage channel, talking to the main process over IPC.
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      preload: path.join(__dirname, 'preload.js'),
     },
   });
   win.loadFile(path.join(__dirname, 'index.html'));

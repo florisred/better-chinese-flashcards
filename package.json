@@ -28,6 +28,7 @@
     "files": [
       "index.html",
       "main.js",
+      "preload.js",
       "css/**/*",
       "js/**/*",
       "assets/**/*"

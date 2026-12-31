@@ -1,7 +1,7 @@
 # agents.md — Better Chinese Flashcards
 
 ## What this is
-Web app split into `index.html` (markup only), `css/app.css`, and classic scripts in `js/` (`core`, `study`, `browse`, `add`, `decks`, `stats`, `io`, `xlsx`, `docs-init`), loaded in that order — they share one global scope, so load order matters. Electron shell: `main.js`. No build step, no dependencies. Storage key: `better-chinese-flashcards-v1`.
+Web app split into `index.html` (markup only), `css/app.css`, and classic scripts in `js/` (`core`, `study`, `browse`, `add`, `decks`, `stats`, `io`, `xlsx`, `docs-init`), loaded in that order — they share one global scope, so load order matters. Electron shell: `main.js` + `preload.js` (IPC bridge, `window.store`). No build step, no dependencies. Storage: Electron writes `data.json` (atomic, `.bak` previous copy) in `app.getPath('userData')` via main-process IPC; plain-browser fallback is localStorage key `better-chinese-flashcards-v1` (migrated once into the file store on first Electron launch).
 
 ## Conventions
 - Keep the app dependency-free: no npm packages for the page itself; Excel reading/writing is hand-written ZIP/XML.
