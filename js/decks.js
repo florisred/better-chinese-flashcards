@@ -16,11 +16,11 @@ function renderDecks(){
       <div class="flex">${archived?`<button class="secondary" data-action="archive-deck" data-id="${escHtml(d.id)}">Unarchive</button>`
       :`<button class="secondary" data-action="study-deck" data-id="${escHtml(d.id)}">Study</button><button class="secondary" data-action="archive-deck" data-id="${escHtml(d.id)}">Archive</button>`}
       <button class="secondary" data-action="rename-deck" data-id="${escHtml(d.id)}">Rename</button><button class="danger" data-action="delete-deck" data-id="${escHtml(d.id)}">Delete</button></div>
-      <div class="flex" style="margin-top:8px"><label class="small">Due date <input type="date" data-deck-due="${escHtml(d.id)}" value="${escHtml(d.dueDate||'')}" style="width:auto" aria-label="Due date for ${escHtml(d.name)}"></label><span class="muted small">Deadline reminder (e.g. exam) — clear it by emptying the field.</span></div></div>`; };
+      <div class="flex" style="margin-top:8px"><label class="small">Due date <input type="date" data-deck-due="${escHtml(d.id)}" value="${escHtml(d.dueDate||'')}" style="width:auto" aria-label="Due date for ${escHtml(d.name)}"></label></div></div>`; }; 
   const active=state.decks.filter(d=>!d.archived).sort(byDue), arch=state.decks.filter(d=>d.archived).sort(byDue);
   document.getElementById('deckList').innerHTML=
     (active.length?active.map(d=>row(d,false)).join(''):'<div class="empty">No active decks yet.</div>')
-    + (arch.length?`<h3 class="small" style="margin:18px 0 10px">Archived decks (hidden from selection, cards kept)</h3>`+arch.map(d=>row(d,true)).join(''):'');
+    + (arch.length?`<h3 class="small" style="margin:18px 0 10px">Archived decks</h3>`+arch.map(d=>row(d,true)).join(''):'');
   document.querySelectorAll('[data-deck-check]').forEach(cb=>cb.addEventListener('change',()=>{
     const ids=[...document.querySelectorAll('[data-deck-check]:checked')].map(x=>x.dataset.deckCheck);
     // Rebuild the queue immediately — otherwise Study kept showing the old

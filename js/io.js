@@ -54,7 +54,7 @@ function doExport(kind){
   };
   if(mode==='separate'){
     decks.forEach(d=>write(d,cardsFor(d)));
-    msg.textContent=`Downloaded ${decks.length} file(s) — one per deck.`;
+    msg.textContent=`Downloaded ${decks.length} file(s). One per deck.`;
   } else {
     const allCards=decks.flatMap(cardsFor);
     if(kind==='json') download(combinedName, JSON.stringify(exportJSONPayload(decks,allCards),null,2),'application/json');
@@ -104,7 +104,7 @@ function renderImportPreview(format,list,decksMeta,msgEl){
   const groups=new Map();
   list.forEach(raw=>{ const k=importGroupKey(raw,decksMeta); groups.set(k,(groups.get(k)||0)+1); });
   el.innerHTML = groups.size ?
-    `<h3>Decks in this file — import selected (${list.length} card(s))</h3>
+    `<h3>Decks in this file. Import selected (${list.length} card(s))</h3>
      <div class="deck-pick">${[...groups.entries()].map(([k,n])=>`<label><input type="checkbox" data-import-group="${escHtml(k)}" style="width:auto" checked> ${escHtml(k)} <span class="muted small">${n} card(s)</span></label>`).join('')}</div>
      <div class="flex"><button class="secondary" data-preview-all>Select all</button><button class="secondary" data-preview-none>Select none</button></div>`
     : '<h3>No cards found in this file.</h3>';

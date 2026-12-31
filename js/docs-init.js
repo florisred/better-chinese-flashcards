@@ -18,5 +18,7 @@ fillDeckSelects();
 renderExportDeckPicker(); renderImportDestSelect();
 syncSideControls();
 document.body.classList.toggle('dark',state.settings.theme==='dark');
+const themeBtn=document.getElementById('themeBtn');
+if(themeBtn) themeBtn.textContent=state.settings.theme==='dark'?'Light mode':'Dark mode';
 if(loadWarning) document.getElementById('loadWarn').hidden=false;
 refreshHeader(); buildQueue(); showView(state.settings.view||'study');

@@ -61,7 +61,7 @@ function renderStudy(){
   const area=document.getElementById('studyArea');
   const fill=document.getElementById('progressFill');
   if(!queue.length || qIndex>=queue.length){
-    area.innerHTML=`<div class="flash"><div class="big">Session complete 🎉</div><p class="muted">${state.session.total?`Reviewed ${state.session.done} of ${state.session.total} · ${state.session.correct} not Again`:'No cards due in the selected decks.'}</p><button class="flipbtn" data-action="rebuild">Study again / rebuild</button></div>`;
+    area.innerHTML=`<div class="flash"><div class="big">Done for now</div><p class="muted">${state.session.total?`Reviewed ${state.session.done} of ${state.session.total}.`:'No cards due.'}</p><button class="flipbtn" data-action="rebuild">Restart session</button></div>`;
     fill.style.width='100%'; return;
   }
   currentCard=queue[qIndex]; const c=currentCard;
@@ -75,7 +75,7 @@ function renderStudy(){
     ${c.exampleZh?`<div class="example"><div class="zh">${escHtml(c.exampleZh)}</div><div class="en">${escHtml(c.exampleEn||'')}</div></div>`:''}
     ${c.notes?`<p class="muted">${escHtml(c.notes)}</p>`:''}
     <div class="flex" style="justify-content:center;margin-top:12px">
-      <button class="secondary" data-speak="${escHtml(c.id)}">🔊 Pronounce</button>
+      <button class="secondary" data-speak="${escHtml(c.id)}">Pronounce</button>
       <button class="secondary" data-action="edit" data-id="${escHtml(c.id)}">Edit</button>
     </div>` : '';
   area.innerHTML=`
@@ -117,7 +117,7 @@ function editCard(id){
   document.getElementById('fHsk').value=c.hsk||''; document.getElementById('fTags').value=c.tags.join(', ');
   document.getElementById('fExZh').value=c.exampleZh||''; document.getElementById('fExEn').value=c.exampleEn||''; document.getElementById('fNotes').value=c.notes||'';
   document.getElementById('formTitle').textContent='Edit card'; document.getElementById('saveBtn').textContent='Save changes';
-  document.getElementById('formMsg').textContent='Editing an existing card — progress and schedule are preserved.';
+  document.getElementById('formMsg').textContent='Editing does not change progress or schedule.';
   window.scrollTo(0,0);
 }
 document.getElementById('rebuildQueue').addEventListener('click',buildQueue);

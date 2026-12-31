@@ -111,7 +111,7 @@ const STAT_PANELS=[
    const {days}=d;
    if(days.length>180){
      const byMonth={}; days.forEach(dy=>{ const e=d.logByDate.get(dy.date); const key=dy.date.slice(0,7); byMonth[key]=byMonth[key]||{reviews:0,correct:0}; if(e){ byMonth[key].reviews+=e.reviews; byMonth[key].correct+=e.correct; } });
-     return `<p class="stat-note">Range is too long for a daily chart — showing monthly totals instead.</p>
+     return `<p class="stat-note">Range is too long for a daily chart. Showing monthly totals.</p>
        <table class="stat-table"><thead><tr><th>Month</th><th>Reviews</th><th>Retention</th></tr></thead>
        <tbody>${Object.keys(byMonth).sort().map(k=>`<tr><td>${k}</td><td>${byMonth[k].reviews}</td><td>${byMonth[k].reviews?pct(byMonth[k].correct,byMonth[k].reviews):'—'}</td></tr>`).join('')}</tbody></table>`;
    }
@@ -234,7 +234,7 @@ const STAT_PANELS=[
    ${topChars.map(([ch,n])=>hbar(escHtml(ch),n,topChars[0][1],'var(--accent2)')).join('')}
    <p class="small" style="margin-top:14px"><b>Pinyin tones</b> <span class="muted">(${syllables} syllables)</span></p>
    ${['Tone 1','Tone 2','Tone 3','Tone 4','Unmarked'].map((lab,i)=>hbar(lab,toneCounts[i],Math.max(1,...toneCounts),'var(--easy)', toneCounts[i]+' ('+pct(toneCounts[i],syllables)+')')).join('')}
-   <p class="small muted">“Unmarked” syllables have no tone mark — they may be tone 1 or neutral tone; they are not counted as neutral.</p>
+   <p class="small muted">Unmarked syllables have no tone mark. They are not counted as neutral.</p>
    <div class="stat-grid" style="margin-top:14px">
      ${kpi('Avg syllables / card',syllables?avgOf(cards.filter(c=>c.pinyin).map(c=>c.pinyin.split(/\s+/).filter(Boolean).length)).toFixed(1):'—')}
      ${kpi('Cards with pinyin',cards.filter(c=>c.pinyin).length, pct(cards.filter(c=>c.pinyin).length,cards.length))}
@@ -273,7 +273,7 @@ const STAT_PANELS=[
    </div>
    <table class="stat-table" style="margin-top:12px"><thead><tr><th>Month</th><th>Cards added</th></tr></thead>
    <tbody>${Object.entries(months).map(([k,n])=>`<tr><td>${k}</td><td>${n}</td></tr>`).join('')}</tbody></table>
-   ${topDay&&topDay[1]>=cards.length/2?`<p class="stat-note">${topDay[1]} of ${cards.length} cards share one creation day (${topDay[0]}) — likely a seed/import batch, so monthly growth for that batch is not meaningful.</p>`:''}`;
+   ${topDay&&topDay[1]>=cards.length/2?`<p class="stat-note">${topDay[1]} of ${cards.length} cards share one creation day (${topDay[0]}). Monthly growth for that batch is not meaningful.</p>`:''}`;
  }},
  {id:'attention',group:'Action',title:'Needs attention',render(d){
    const {cards}=d; if(!cards.length) return emptyScope();
@@ -285,7 +285,7 @@ const STAT_PANELS=[
    const dueToday=cards.filter(c=>!isNew(c)&&dayKey(new Date(c.state.due))===dayKey(new Date())).sort((a,b)=>a.state.due-b.state.due).slice(0,5);
    const group=(title,list,extra)=>list.length?`<p class="small" style="margin-top:12px"><b>${title}</b></p>${cardList(list,extra)}`:'';
    return group('Overdue by > 7 days',overdue7,c=>` · due ${fmtDue(c.state.due)}`)+group('3+ lapses',lapsy,c=>` · ${c.state.lapses} lapses`)+group('Ease ≤ 1.5',lowEase,c=>` · ease ${c.state.ease.toFixed(1)}`)+group('Never reviewed (oldest first)',never)+group('Due today',dueToday)
-     || '<p class="muted">Nothing flagged — no overdue, lapse-heavy, low-ease, unreviewed or due-today cards in this scope.</p>';
+     || '<p class="muted">Nothing flagged in this scope.</p>';
  }},
  {id:'forecasts',group:'Action',title:'Mastery forecast',render(d){
    const {cards}=d; if(!cards.length) return emptyScope();
@@ -326,7 +326,7 @@ function renderStats(){
   const days=[];
   if(range===0){
     const first=[...state.log].filter(x=>x.reviews>0).map(x=>x.date).sort()[0];
-    if(!first) document.getElementById('statsNote').textContent='No review history yet — “All time” falls back to the last 30 days until reviews are recorded. Card-based panels follow the deck scope. Review-log panels are recorded globally, not per deck.';
+    if(!first) document.getElementById('statsNote').textContent='No review history yet. All time falls back to the last 30 days. Card panels follow the deck scope. Review panels count all decks.';
     const start=first?new Date(first+'T12:00:00'):dayAgo(29);
     const n=Math.max(1,Math.round((new Date()-start)/86400000)+1);
     for(let i=n-1;i>=0;i--){ const dt=dayAgo(i); days.push({date:dayKey(dt),label:dt.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}); }

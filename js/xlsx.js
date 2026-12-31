@@ -125,5 +125,5 @@ document.getElementById('previewXlsx').addEventListener('click',async()=>{
   }catch(e){ msg.textContent='Excel import failed: '+e.message; }
 });
 document.getElementById('importXlsx').addEventListener('click',()=>importSelected('xlsx'));
-document.getElementById('themeBtn').addEventListener('click',()=>{ state.settings.theme=state.settings.theme==='dark'?'light':'dark'; save(); document.body.classList.toggle('dark',state.settings.theme==='dark'); });
+document.getElementById('themeBtn').addEventListener('click',()=>{ state.settings.theme=state.settings.theme==='dark'?'light':'dark'; save(); document.body.classList.toggle('dark',state.settings.theme==='dark'); document.getElementById('themeBtn').textContent=state.settings.theme==='dark'?'Light mode':'Dark mode'; });
 

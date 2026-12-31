@@ -14,10 +14,10 @@ function renderBrowse(){
   document.querySelector('#browseTable tbody').innerHTML=rows.map(c=>`<tr>
     <td><b>${escHtml(c.simplified)}</b></td><td>${escHtml(c.traditional)}</td><td>${escHtml(c.pinyin||'—')}</td><td>${escHtml(c.meaning)}</td>
     <td>${escHtml(deckName(c.deckId))}</td><td><span class="badge">${statusOf(c)}</span></td><td>${fmtDue(c.state.due)}</td>
-    <td><div class="flex"><button class="secondary" data-action="edit" data-id="${escHtml(c.id)}">Edit</button><button class="danger" data-action="delete-card" data-id="${escHtml(c.id)}">Delete</button><button class="secondary" data-speak="${escHtml(c.id)}">🔊</button></div></td></tr>`).join('') || '<tr><td colspan="8" class="empty">No cards match.</td></tr>';
+    <td><div class="flex"><button class="secondary" data-action="edit" data-id="${escHtml(c.id)}">Edit</button><button class="danger" data-action="delete-card" data-id="${escHtml(c.id)}">Delete</button><button class="secondary" data-speak="${escHtml(c.id)}">Pronounce</button></div></td></tr>`).join('') || '<tr><td colspan="8" class="empty">No cards match.</td></tr>';
 }
 let undoSnapshot=null, undoTimer=null;
-function showUndo(text,restore){ undoSnapshot=restore; document.getElementById('undoText').textContent=text+' — Undo available for 10 seconds.'; document.getElementById('undoBar').hidden=false; clearTimeout(undoTimer); undoTimer=setTimeout(()=>{ document.getElementById('undoBar').hidden=true; undoSnapshot=null; },10000); }
+function showUndo(text,restore){ undoSnapshot=restore; document.getElementById('undoText').textContent=text+'. Undo available for 10 seconds.'; document.getElementById('undoBar').hidden=false; clearTimeout(undoTimer); undoTimer=setTimeout(()=>{ document.getElementById('undoBar').hidden=true; undoSnapshot=null; },10000); }
 document.getElementById('undoBtn').addEventListener('click',()=>{ if(undoSnapshot) undoSnapshot(); document.getElementById('undoBar').hidden=true; undoSnapshot=null; });
 function deleteCard(id){ if(!confirm('Delete this card?')) return; const removed=state.cards.find(c=>c.id===id); if(!removed) return; state.cards=state.cards.filter(c=>c.id!==id); save(); renderBrowse(); if(queue) buildQueue(); showUndo('Card deleted',()=>{ state.cards.push(removed); save(); renderBrowse(); buildQueue(); }); }
 ['search','browseDeck','browseStatus'].forEach(id=>{ const el=document.getElementById(id); el.addEventListener('input',renderBrowse); el.addEventListener('change',renderBrowse); });

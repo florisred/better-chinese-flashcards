@@ -8,7 +8,7 @@
 </head>
 <body>
 <header>
-  <div><h1>Better <span>Chinese</span> Flashcards</h1><div class="muted small">Simplified &amp; Traditional · spaced repetition · your own cards</div></div>
+  <div><h1>Better <span>Chinese</span> Flashcards</h1></div>
   <nav id="tabs">
     <button data-view="study" class="active">Study</button>
     <button data-view="browse">Browse</button>
@@ -18,7 +18,7 @@
     <button data-view="import">Import / Export</button>
     <button data-view="docs">Docs</button>
   </nav>
-  <div class="flex"><span class="pill" id="duePill">Due: 0</span><span class="pill" id="totalPill">Cards: 0</span><span class="pill" id="saveWarn" hidden style="background:#f3d9d4;color:#7a2018">⚠ Save failed — changes may not persist</span><span class="pill" id="loadWarn" hidden style="background:#f3d9d4;color:#7a2018">⚠ Stored data was corrupt — a backup was saved and fresh seeds were loaded</span><button class="secondary" id="themeBtn">Dark / Light</button></div>
+  <div class="flex"><span class="pill" id="duePill">Due: 0</span><span class="pill" id="totalPill">Cards: 0</span><span class="pill" id="saveWarn" hidden style="background:#f3d9d4;color:#7a2018">Save failed. Changes may not be kept.</span><span class="pill" id="loadWarn" hidden style="background:#f3d9d4;color:#7a2018">Your saved data could not be read. A backup was kept and the starter decks were loaded.</span><button class="secondary" id="themeBtn">Dark mode</button></div>
   <div id="undoBar" hidden style="margin:10px 18px;padding:10px 14px;background:var(--soft);border:1px solid var(--border);border-radius:10px"><span id="undoText"></span> <button class="secondary" id="undoBtn">Undo</button></div>
 </header>
 
@@ -35,7 +35,6 @@
             <div class="seg" data-side="mode" role="group" aria-label="Study mode">
               <button data-value="two">2-sided</button><button data-value="three">3-sided</button>
             </div></div>
-          <p class="muted small">2-sided flips once (Front → Back). 3-sided reveals Side 1, then Side 2, then Side 3 — one of Chinese, Pinyin and English per side — before grading.</p>
         </div>
         <div class="study-section">
           <h3>Decks</h3>
@@ -83,7 +82,6 @@
             <div class="seg" data-side="side3" data-role="main" role="group" aria-label="Side 3 field">
               <button data-value="chinese">Chinese</button><button data-value="pinyin">Pinyin</button><button data-value="english">English</button>
             </div></div>
-          <p class="muted small">Each side gets a different field, so the three sides use Chinese, Pinyin and English exactly once. Grading appears only on Side 3.</p>
         </div>
         <div class="study-section">
           <h3>Script &amp; limits</h3>
@@ -93,7 +91,7 @@
             </div></div>
           <div class="field-row"><span class="field-label">New / day</span>
             <input id="newPerDay" type="number" min="1" max="100" aria-label="New cards per day"></div>
-          <button class="secondary" id="rebuildQueue">Rebuild queue</button>
+          <button class="secondary" id="rebuildQueue">Restart session</button>
         </div>
       </div>
       <div class="field-row" style="margin-top:16px"><span class="field-label">Card layout</span>
@@ -144,27 +142,26 @@
         <div><label>Meaning (English) *</label><input id="fMeaning" placeholder="hello"></div>
       </div>
       <div class="row">
-        <div><label>Example sentence — Chinese</label><input id="fExZh" placeholder="你好，我叫…"></div>
-        <div><label>Example sentence — English</label><input id="fExEn" placeholder="Hello, my name is…"></div>
+        <div><label>Example sentence: Chinese</label><input id="fExZh" placeholder="你好，我叫…"></div>
+        <div><label>Example sentence: English</label><input id="fExEn" placeholder="Hello, my name is…"></div>
         <div><label>Notes</label><input id="fNotes" placeholder="tone tips, radicals…"></div>
       </div>
       <div class="flex" style="margin-top:14px">
         <button type="submit" class="primary" id="saveBtn">Save card</button>
         <button type="button" class="secondary" id="clearForm">Clear form</button>
-        <span class="muted small">Traditional is auto-filled from Simplified if you leave it blank.</span>
+        <span class="muted small">Traditional fills in from Simplified if blank.</span>
       </div>
     </form>
   </div>
-  <p class="muted small" id="formMsg">Tip: add one card, then flip to <b>Study</b> to review it. Bulk entry is easier via Import / Export (Excel, CSV or JSON).</p>
+  <p class="muted small" id="formMsg">For many cards, use Import / Export.</p>
 </section>
 
 <!-- DECKS -->
 <section id="view-decks">
   <div class="cardbox" style="margin-bottom:16px">
-    <h2>Create a deck (folder)</h2>
+    <h2>New deck</h2>
     <form id="deckForm" class="flex"><input id="newDeckName" placeholder="e.g. Mandarin for travel" style="flex:1;min-width:220px"><input id="newDeckDesc" placeholder="Description (optional)" style="flex:1;min-width:220px"><label class="small">Due date (optional)<input id="newDeckDue" type="date" style="width:auto" aria-label="Due date for new deck"></label><button class="primary">Create deck</button></form>
-    <p class="muted small">Due date is a deadline reminder (e.g. an exam) — it doesn't change card scheduling. You can change it later on each deck.</p>
-    <div class="flex" style="margin-top:10px"><button class="secondary" id="studySelectedDecks">Study selected decks together</button><span class="muted small">Tick decks below to practise them in one mixed session.</span></div>
+    <div class="flex" style="margin-top:10px"><button class="secondary" id="studySelectedDecks">Study selected decks together</button></div>
   </div>
   <div id="deckList"></div>
 </section>
@@ -172,7 +169,7 @@
 <!-- STATS -->
 <section id="view-stats">
   <div class="cardbox">
-    <h2>Stats — pick what you care about</h2>
+    <h2>Stats</h2>
     <div class="flex">
       <label class="small">Deck scope <select id="statsScope" style="width:auto"></select></label>
       <label class="small">Activity range <select id="statsRange" style="width:auto">
@@ -187,7 +184,7 @@
       <summary class="small" style="font-weight:700;cursor:pointer;margin-top:10px">Panels shown</summary>
       <div class="picker" id="statsPicker"></div>
     </details>
-    <p class="muted small" id="statsNote">Card-based panels follow the deck scope. Review-log panels (retention, habits, activity, sessions) are recorded globally, not per deck.</p>
+    <p class="muted small" id="statsNote">Card panels follow the deck scope. Review panels count all decks.</p>
   </div>
   <div id="statsPanels"></div>
 </section>
@@ -196,7 +193,7 @@
 <section id="view-import">
   <div class="cardbox" style="margin-bottom:12px">
     <h2>Import options</h2>
-    <p class="muted small">These apply to every import below. Preview first, then pick which decks in the file to import — you can import one deck from a multi-deck file without importing the rest.</p>
+    <p class="muted small">These apply to every import below. Preview first, then choose decks to import.</p>
     <div class="flex" style="margin-top:10px">
       <span class="small"><b>Destination:</b></span>
       <label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0"><input type="radio" name="importDest" value="file" checked style="width:auto"> Use deck names in file (create missing decks)</label>
@@ -217,14 +214,14 @@
   <div class="import-grid">
     <div class="cardbox">
       <h2>Export your decks</h2>
-      <p class="muted small">Pick the decks to export — one deck, several, or all (archived decks included if ticked). Export as one combined file, or one file per deck.</p>
+      <p class="muted small">Choose decks. Export one file, or one file per deck.</p>
       <div class="deck-pick" id="exportDeckList"></div>
       <div class="flex"><button class="secondary" id="exportSelectAll">Select all</button><button class="secondary" id="exportSelectNone">Select none</button></div>
       <div class="flex" style="margin-top:10px">
         <label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0"><input type="radio" name="exportMode" value="combined" checked style="width:auto"> One combined file</label>
         <label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0"><input type="radio" name="exportMode" value="separate" style="width:auto"> One file per deck</label>
       </div>
-      <p class="muted small" style="margin:10px 0 4px">Columns (CSV / Excel only — simplified, meaning and deck are always included):</p>
+      <p class="muted small" style="margin:10px 0 4px">Columns (CSV and Excel only). Simplified, meaning and deck are always included:</p>
       <div class="export-cols">
         <label><input type="checkbox" data-export-col="traditional" checked style="width:auto"> traditional</label>
         <label><input type="checkbox" data-export-col="pinyin" checked style="width:auto"> pinyin</label>
@@ -239,19 +236,19 @@
         <label style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0"><input type="checkbox" id="exportDeckMeta" checked style="width:auto"> Include deck metadata (JSON only)</label>
       </div>
       <div class="flex" style="margin-top:10px"><button class="primary" id="exportXlsx">Download Excel (.xlsx)</button><button class="secondary" id="exportJson">Download JSON</button><button class="secondary" id="exportCsv">Download CSV</button><button class="secondary" id="exportBackup">Download full backup (settings + history)</button></div>
-      <p class="muted small">The full backup also restores settings, review log and session history when imported.</p>
+      <p class="muted small">Full backup also restores settings, review log and session history.</p>
       <div class="muted small" id="exportMsg"></div>
     </div>
     <div class="cardbox">
       <h2>Import Excel (.xlsx)</h2>
-      <p class="muted small">Choose an Excel file. First row = headers. Recognised columns (English or Dutch): <code>simplified, traditional, pinyin, meaning</code> (also <code>chinese, english, engels, vereenvoudigd, traditioneel…</code>), plus optional <code>deck</code> (decks are created automatically), <code>hsk, tags, example_zh, example_en, notes</code>. If there is no header row, columns are assumed to be simplified, traditional, pinyin, meaning, deck.</p>
+      <p class="muted small">First row is headers. Columns: <code>simplified, traditional, pinyin, meaning, deck, hsk, tags, example_zh, example_en, notes</code>. Dutch names also work. Without a header row, columns are simplified, traditional, pinyin, meaning, deck.</p>
       <div class="flex"><input type="file" id="xlsxFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><button class="secondary" id="previewXlsx">Preview</button><button class="primary" id="importXlsx">Import selected decks</button><button class="secondary" id="sampleXlsx">Download sample .xlsx</button></div>
       <div class="import-preview" id="xlsxPreview"></div>
       <div class="muted small" id="xlsxMsg"></div>
     </div>
     <div class="cardbox">
       <h2>Import JSON</h2>
-      <p class="muted small">Paste a previously exported file, or choose a file. Preview shows the decks in the file — import one deck, several, or all.</p>
+      <p class="muted small">Paste an exported file, or choose a file. Preview shows the decks in the file.</p>
       <textarea id="jsonInput" placeholder='[{"simplified":"你好","traditional":"你好","pinyin":"nǐ hǎo","meaning":"hello"}]'></textarea>
       <div class="flex" style="margin-top:10px"><input type="file" id="jsonFile" accept=".json,application/json"><button class="secondary" id="previewJson">Preview</button><button class="primary" id="importJson">Import selected decks</button></div>
       <div class="import-preview" id="jsonPreview"></div>
@@ -259,7 +256,7 @@
     </div>
     <div class="cardbox">
       <h2>Import CSV</h2>
-      <p class="muted small">Columns: <code>simplified, traditional, pinyin, meaning, deck, hsk, tags, example_zh, example_en, notes</code>. Header row required. Preview shows the decks in the file — import one deck, several, or all.</p>
+      <p class="muted small">Columns: <code>simplified, traditional, pinyin, meaning, deck, hsk, tags, example_zh, example_en, notes</code>. Header row required. Preview shows the decks in the file.</p>
       <textarea id="csvInput" placeholder="simplified,traditional,pinyin,meaning,deck,hsk,tags,example_zh,example_en,notes&#10;你好,你好,nǐ hǎo,hello,HSK 1,1,greeting,你好吗？,How are you?,""></textarea>
       <div class="flex" style="margin-top:10px"><input type="file" id="csvFile" accept=".csv,text/csv"><button class="secondary" id="previewCsv">Preview</button><button class="primary" id="importCsv">Import selected decks</button><button class="secondary" id="sampleCsv">Download sample CSV</button></div>
       <div class="import-preview" id="csvPreview"></div>
@@ -271,7 +268,7 @@
 <section id="view-docs">
   <div class="cardbox">
     <h2>Documentation</h2>
-    <p class="muted small">A short guide to how the app works. Search below, or use the list to jump to a section.</p>
+    <p class="muted small">Search, or use the list below.</p>
     <input id="docsSearch" placeholder="Search docs…" aria-label="Search documentation">
     <p class="muted small" id="docsCount"></p>
     <nav class="docs-toc" aria-label="Documentation contents">
@@ -284,42 +281,39 @@
     <ul>
       <li>Open <code>index.html</code> in any browser. No setup is needed.</li>
       <li>The first launch loads three decks: HSK 1, HSK 2 and Common phrases (162 cards).</li>
-      <li>Study starts with cards that are due, then new cards — up to 20 new cards a day by default.</li>
+      <li>Study starts with due cards, then new cards. Default: 20 new per day.</li>
     </ul>
   </div>
 
   <div class="cardbox docs-section" id="docs-study">
     <h2>Study</h2>
     <ul>
-      <li>Choose which decks to study on the <b>Decks</b> page (tick the decks there). Study only shows a compact summary — “All decks” studies every deck except archived ones.</li>
-      <li>Choose what the front and back show: Chinese, Pinyin or English, plus one extra line.</li>
-      <li>Or switch Mode to <b>3-sided</b>: Side 1, Side 2 and Side 3 each show one field — Chinese, Pinyin and English, each exactly once, in the order you pick. Each flip reveals the next side (keeping earlier sides visible); grading appears only on Side 3. Switching back to 2-sided keeps your Front/Back settings.</li>
-      <li>Use <b>Hide setup</b> at the top of Session setup to fold the panel away once you have chosen, leaving only the summary and the card. <b>Show setup</b> brings it back; the choice is remembered.</li>
-      <li>Choose Script: Both, Simplified only, or Traditional only.</li>
-      <li>Presets set the front and back in one click — for example, Chinese on the front and English plus Pinyin on the back. There are also 3-sided presets (e.g. Chinese → Pinyin → English).</li>
-      <li>Click the card, or press <kbd>Space</kbd> or <kbd>Enter</kbd>, to flip it (in 3-sided mode, to reveal the next side).</li>
-      <li>Grade with Again, Hard, Good or Easy (keys <kbd>1</kbd>–<kbd>4</kbd>). Each button shows how soon the card will come back.</li>
-      <li>The 🔊 button reads the card aloud in the script you selected, and Edit on the back edits that card. Clicking a revealed card goes back one side.</li>
+      <li>Choose decks on the <b>Decks</b> page. Study shows one status line: deck, due and new.</li>
+      <li>Use <b>Settings</b> for Mode, sides, Script and new per day. The panel stays closed until you open it.</li>
+      <li>Use <b>Card layout</b> to set the front and back, or pick a 3-sided layout. Custom keeps your own choices.</li>
+      <li>In 3-sided mode, each flip reveals the next side. Grading appears only on Side 3.</li>
+      <li>Click the card, or press <kbd>Space</kbd> or <kbd>Enter</kbd>, to flip it. Grade with <kbd>1</kbd> to <kbd>4</kbd>.</li>
+      <li><b>Pronounce</b> reads the card aloud. <b>Edit</b> edits the card.</li>
     </ul>
   </div>
 
   <div class="cardbox docs-section" id="docs-grades">
     <h2>Grades</h2>
     <table class="doc-table"><thead><tr><th>Grade</th><th>Next time</th><th>What happens</th></tr></thead><tbody>
-      <tr><td><strong>Again</strong></td><td>Same session, then 1 day</td><td>The card returns again in this session, and again tomorrow, and counts as a lapse.</td></tr>
-      <tr><td><strong>Hard</strong></td><td>About 20% longer than last time</td><td>The card stays in the queue a little longer, but less than Good.</td></tr>
-      <tr><td><strong>Good</strong></td><td>About as long as last time</td><td>New cards come back in 1 day.</td></tr>
-      <tr><td><strong>Easy</strong></td><td>About 30% longer than last time</td><td>New cards come back in 4 days.</td></tr>
+      <tr><td><strong>Again</strong></td><td>1 day</td><td>Returns in this session and counts as a lapse.</td></tr>
+      <tr><td><strong>Hard</strong></td><td>New: 1 day. Reviewed: about 20% longer than last interval, at least 1 day more.</td><td>Shorter than Good.</td></tr>
+      <tr><td><strong>Good</strong></td><td>New: 1 day. Reviewed: about ease times last interval.</td><td>Longer than Hard.</td></tr>
+      <tr><td><strong>Easy</strong></td><td>New: 4 days. Reviewed: about 30% longer than Good.</td><td>Longest interval.</td></tr>
     </tbody></table>
-    <p>Cards are labelled new, learning, review or mastered, based on how often and how long ago they were reviewed.</p>
+    <p>Cards are labelled new, learning, review or mastered by review count and interval.</p>
   </div>
 
   <div class="cardbox docs-section" id="docs-browse">
     <h2>Browse</h2>
     <ul>
       <li>Find any card by searching, or by filtering on deck and status.</li>
-      <li>Edit, delete or listen to a card from its row. Deleted cards can be undone for 10 seconds. Archived decks are hidden from Browse, just like in Study.</li>
-      <li>Cards are listed in due-date order, so the most overdue cards come first.</li>
+      <li>Edit, delete or listen to a card from its row. Deleted cards can be undone for 10 seconds. Archived decks are hidden.</li>
+      <li>Cards are listed in due-date order.</li>
     </ul>
   </div>
 
@@ -334,32 +328,32 @@
   <div class="cardbox docs-section" id="docs-decks">
     <h2>Decks</h2>
     <ul>
-      <li>Create decks, then tick the ones you want to study together — this is the only place deck selection happens; Study reads the same selection.</li>
-      <li>Set an optional <b>due date</b> when creating a deck (or edit it on the deck row) — e.g. for an exam. Decks are listed soonest-due first, and the date shows how many days remain or whether it is overdue. It is a reminder only; card scheduling is unchanged.</li>
-      <li>Archive a deck to hide it from studying. Its cards stay safe.</li>
-      <li>Delete a deck to remove the deck and all its cards — undo is available for 10 seconds. Rename a deck inline (no popup).</li>
+      <li>Create decks, then tick the ones you want to study together. Deck selection happens only here.</li>
+      <li>Due date is optional. It is a reminder only. It does not change scheduling.</li>
+      <li>Archive a deck to hide it from studying. Its cards stay.</li>
+      <li>Delete a deck to remove the deck and all its cards. Undo is available for 10 seconds.</li>
     </ul>
   </div>
 
   <div class="cardbox docs-section" id="docs-stats">
     <h2>Stats</h2>
-    <p>Pick a deck and a time range, then show or hide the panels you want. Panels about your reviews count all decks; panels about cards follow your deck choice.</p>
+    <p>Pick a deck and a time range, then show or hide panels. Review panels count all decks. Card panels follow the deck choice.</p>
     <ul>
-      <li><strong>Overview</strong> — how many cards you have and how many are due.</li>
-      <li><strong>Due &amp; workload forecast</strong> — what is coming due, and how busy the next days will be.</li>
-      <li><strong>Retention &amp; grading</strong> — how often you remember cards, and which grades you use.</li>
-      <li><strong>Habits &amp; streaks</strong> — your daily habit, streaks and gaps.</li>
-      <li><strong>Activity chart</strong> — how many reviews you did each day.</li>
-      <li><strong>Mastery funnel</strong> — how many cards are new, learning, in review or mastered.</li>
-      <li><strong>Difficulty &amp; lapses</strong> — which cards are hard and how often you forget them.</li>
-      <li><strong>Per-deck health</strong> — how each deck is doing.</li>
-      <li><strong>By HSK level</strong> — how each HSK level is doing.</li>
-      <li><strong>Content completeness</strong> — which cards are missing Pinyin, examples or other details.</li>
-      <li><strong>Language insights</strong> — the most common characters, tones and tags.</li>
-      <li><strong>Sessions</strong> — your finished study sessions.</li>
-      <li><strong>Collection growth</strong> — how many cards you added recently.</li>
-      <li><strong>Needs attention</strong> — cards that are overdue or weak.</li>
-      <li><strong>Mastery forecast</strong> — which cards will become mastered next.</li>
+      <li><strong>Overview</strong>: card counts and due cards.</li>
+      <li><strong>Due &amp; workload forecast</strong>: upcoming due cards.</li>
+      <li><strong>Retention &amp; grading</strong>: grades and recall.</li>
+      <li><strong>Habits &amp; streaks</strong>: daily habit and streaks.</li>
+      <li><strong>Activity chart</strong>: reviews per day.</li>
+      <li><strong>Mastery funnel</strong>: new, learning, review and mastered.</li>
+      <li><strong>Difficulty &amp; lapses</strong>: hard cards and lapses.</li>
+      <li><strong>Per-deck health</strong>: each deck.</li>
+      <li><strong>By HSK level</strong>: each HSK level.</li>
+      <li><strong>Content completeness</strong>: missing Pinyin, examples or details.</li>
+      <li><strong>Language insights</strong>: common characters, tones and tags.</li>
+      <li><strong>Sessions</strong>: finished study sessions.</li>
+      <li><strong>Collection growth</strong>: recently added cards.</li>
+      <li><strong>Needs attention</strong>: overdue or weak cards.</li>
+      <li><strong>Mastery forecast</strong>: cards expected to become mastered next.</li>
     </ul>
   </div>
 
@@ -367,23 +361,23 @@
     <h2>Import / Export</h2>
     <ul>
       <li>To export, choose decks, then download one combined file or one file per deck, as Excel, JSON or CSV.</li>
-      <li>To import, preview the file first, choose which decks to import, then choose where the cards go and what to do with duplicates. Cards with no matching deck are skipped, not silently filed into the first deck. Tags are comma-separated (spaces inside a tag are kept).</li>
-      <li>Excel (all sheets), JSON and CSV files are supported. Use the sample files to see the format.</li>
-      <li><b>Full backup:</b> “Download full backup” saves settings, review history and sessions too. Importing a backup restores all of it, replacing current data.</li>
+      <li>To import, preview the file first, choose decks, then choose where cards go and what to do with duplicates. Cards with no matching deck are skipped. Tags are comma-separated.</li>
+      <li>Excel, JSON and CSV files are supported.</li>
+      <li><b>Full backup</b> saves settings, review history and sessions. Importing a backup replaces current data.</li>
     </ul>
   </div>
 
   <div class="cardbox docs-section" id="docs-settings">
     <h2>Settings</h2>
     <ul>
-      <li>Your cards and progress are saved automatically. In the Electron app they live in a <code>data.json</code> file in the app's data folder (with a <code>.bak</code> copy of the previous version); opening <code>index.html</code> directly in a browser uses localStorage instead. If stored data is corrupt, a backup copy is kept and fresh seeds load with a warning banner.</li>
-      <li>Use Dark / Light in the header to switch themes.</li>
+      <li>Cards and progress save automatically. In the Electron app they live in <code>data.json</code>, with a <code>.bak</code> copy. In a browser, localStorage is used. If saved data cannot be read, a backup is kept and starter decks load.</li>
+      <li>The header button switches between Dark mode and Light mode.</li>
     </ul>
   </div>
 
   <div class="cardbox docs-section" id="docs-keys">
     <h2>Keyboard</h2>
-    <p><kbd>Space</kbd> or <kbd>Enter</kbd> flips a card, and <kbd>1</kbd>–<kbd>4</kbd> grades it (Again, Hard, Good, Easy). This works when you are not typing.</p>
+    <p>Space or Enter flips a card. 1 to 4 grades it.</p>
   </div>
 </section>
 

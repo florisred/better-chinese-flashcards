@@ -37,11 +37,11 @@ Open a terminal, type `chmod +x`, a space, and the name of the downloaded file, 
 ## Your first session
 
 1. Open the app. The first start loads three starter decks: HSK 1, HSK 2, and Common phrases. They have 162 cards in total.
-2. Stay on the **Study** tab and look at **Session setup**. The default front shows Chinese, and the back shows English with Pinyin also shown. Change **Front side**, **Back side**, **Script**, or **New / day** if you want. To study only some decks, go to the **Decks** tab and tick the decks there.
+2. Stay on the **Study** tab. Open **Settings** to change **Front side**, **Back side**, **Script**, or **New / day**. To study only some decks, go to the **Decks** tab and tick the decks there.
 3. Choose **Flip card**, or press Space or Enter, to see the back of the card.
 4. Choose **Again**, **Hard**, **Good**, or **Easy**. Each button shows how many days until the card comes back.
-5. Repeat until the app says **Session complete**.
-6. Choose **Study again / rebuild** to start another session, or choose another tab.
+5. Repeat until the app says **Done for now**.
+6. Choose **Restart session** to start another session, or choose another tab.
 
 ## What the four grades mean
 
@@ -57,13 +57,13 @@ Spaced repetition means the app shows a card again after a wait, and the wait gr
 ## Features
 
 - Starter decks: HSK 1 with 80 cards, HSK 2 with 59 cards, and Common phrases with 23 cards.
-- Card layouts: **2-sided** and **3-sided** modes. Choose the **Main** field and an **Also show** field for each side, or choose a preset.
+- Card layouts: **2-sided** and **3-sided** modes. Choose the **Main** field and an **Also show** field for each side, or choose a **Card layout**.
 - Script and sound: choose **Both**, **Simplified**, or **Traditional**. The **Pronounce** button reads the card aloud.
 - Daily limit: due cards come first, then new cards. The default **New / day** value is 20.
 - Your own cards and decks: add and edit cards, create decks, search cards in **Browse**, rename decks, and archive decks.
 - Import and export: import Excel, CSV, or JSON files, export Excel, CSV, or JSON files, and download a full backup. Preview a file before import.
 - Statistics: the **Stats** tab shows retention, due cards, habits, sessions, per-deck results, and results by HSK level.
-- Keyboard and theme: press Space or Enter to flip a card, and press 1, 2, 3, or 4 to grade it. The **Dark / Light** button changes the theme.
+- Keyboard and theme: press Space or Enter to flip a card, and press 1, 2, 3, or 4 to grade it. The header button switches Dark mode and Light mode.
 - In-app guide: the **Docs** tab has a searchable guide to the app.
 - Deck due date: set an optional due date as a reminder for a deck. It does not change the card schedule.
 
