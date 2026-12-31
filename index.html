@@ -25,8 +25,8 @@
 <main>
 <!-- STUDY -->
 <section id="view-study" class="active">
+  <div class="flex study-top"><p class="muted small" id="statusLine" style="margin:0"></p><button class="secondary" id="setupToggle" aria-expanded="false" aria-controls="setupBody">Settings</button></div>
   <div class="cardbox study-panel" id="studyPanel">
-    <div class="study-panel-head"><h2>Session setup</h2><span class="muted small" id="sessionSummary"></span><button class="secondary" id="setupToggle" aria-expanded="true" aria-controls="setupBody">Hide setup</button></div>
     <div class="study-body" id="setupBody">
       <div class="study-grid">
         <div class="study-section">
@@ -39,9 +39,7 @@
         </div>
         <div class="study-section">
           <h3>Decks</h3>
-          <p class="muted small" id="deckSummary"></p>
           <button class="secondary" data-action="choose-decks">Choose decks</button>
-          <p class="muted small">Deck selection lives on the Decks page, so this page stays uncluttered with many decks.</p>
         </div>
         <div class="study-section" id="section-front">
           <h3>Front side</h3>
@@ -98,21 +96,23 @@
           <button class="secondary" id="rebuildQueue">Rebuild queue</button>
         </div>
       </div>
-      <div class="presets"><span>Presets</span>
-        <button data-preset="chinese-english">Chinese → English</button>
-        <button data-preset="pinyin-chinese">Pinyin → Chinese</button>
-        <button data-preset="english-chinese">English → Chinese</button>
-        <button data-preset="chinese-pinyin-english">Chinese + Pinyin → English</button>
-        <button data-preset="three-chinese-pinyin-english">3-sided: Chinese → Pinyin → English</button>
-        <button data-preset="three-pinyin-chinese-english">3-sided: Pinyin → Chinese → English</button>
-        <button data-preset="three-english-chinese-pinyin">3-sided: English → Chinese → Pinyin</button>
+      <div class="field-row" style="margin-top:16px"><span class="field-label">Card layout</span>
+        <select id="cardLayout" aria-label="Card layout">
+          <option value="custom">Custom</option>
+          <option value="chinese-english">Chinese to English</option>
+          <option value="pinyin-chinese">Pinyin to Chinese</option>
+          <option value="english-chinese">English to Chinese</option>
+          <option value="chinese-pinyin-english">Chinese and Pinyin to English</option>
+          <option value="three-chinese-pinyin-english">3-sided: Chinese, Pinyin, English</option>
+          <option value="three-pinyin-chinese-english">3-sided: Pinyin, Chinese, English</option>
+          <option value="three-english-chinese-pinyin">3-sided: English, Chinese, Pinyin</option>
+        </select>
       </div>
     </div>
   </div>
   <div class="progress"><div id="progressFill"></div></div>
-  <p class="muted small" id="queueInfo" style="text-align:center"></p>
   <div id="studyArea"></div>
-  <p class="muted small" style="text-align:center">Keyboard: <kbd>Space</kbd> flip · <kbd>1</kbd> Again · <kbd>2</kbd> Hard · <kbd>3</kbd> Good · <kbd>4</kbd> Easy · <kbd>Enter</kbd> flip</p>
+  <p class="muted small keyboard-help" style="text-align:center">Space to flip, 1-4 to grade</p>
 </section>
 
 <!-- BROWSE -->

@@ -28,8 +28,6 @@ function buildQueue(){
   }
   queue=[...due,...news]; qIndex=0; stage=0; state.session={done:0,total:queue.length,correct:0};
   currentCard=queue[0]||null;
-  const qi=document.getElementById('queueInfo');
-  if(qi) qi.textContent=`Queue: ${due.length} due · ${news.length} new (limit ${state.settings.newPerDay}/day, ${remaining} remaining today) · ${pool.filter(c=>isNew(c)).length} new total · ${sel==='all'?'all decks':(sel.length?sel.map(deckName).join(', '):'no decks selected')}`;
   renderStudyDeckSummary(); renderStudy();
 }
 function displayScript(c){
@@ -59,6 +57,7 @@ function renderThreeSide(c){
   return sideOrder().slice(0,stage+1).map(f=>renderField(c,f)).join('');
 }
 function renderStudy(){
+  renderStudyDeckSummary();
   const area=document.getElementById('studyArea');
   const fill=document.getElementById('progressFill');
   if(!queue.length || qIndex>=queue.length){
@@ -79,12 +78,9 @@ function renderStudy(){
       <button class="secondary" data-speak="${escHtml(c.id)}">🔊 Pronounce</button>
       <button class="secondary" data-action="edit" data-id="${escHtml(c.id)}">Edit</button>
     </div>` : '';
-  const stageLabel = state.settings.threeSided
-    ? `Side ${stage+1} of 3 · ${fieldLabel(sideOrder()[stage])}`
-    : (stage===1?'Back':'Front');
   area.innerHTML=`
     <div class="flash" id="flashCard">
-      <div class="meta">${escHtml(deckName(c.deckId))} · Card ${qIndex+1} of ${queue.length} · ${stageLabel} · ${statusOf(c)}${c.hsk?' · HSK '+escHtml(c.hsk):''}${c.tags.length?' · '+escHtml(c.tags.join(', ')):''}</div>
+      <div class="meta">${escHtml(deckName(c.deckId))}, ${qIndex+1} of ${queue.length}</div>
       ${body}
       ${finalExtras}
       ${!final?`<button class="flipbtn" data-action="advance">${state.settings.threeSided?'Reveal next side':'Flip card'}</button>`:''}
@@ -147,11 +143,13 @@ function syncSideControls(){
   [['section-front',!s.threeSided],['section-back',!s.threeSided],
    ['section-side1',s.threeSided],['section-side2',s.threeSided],['section-side3',s.threeSided]]
     .forEach(([id,show])=>{ const el=document.getElementById(id); if(el) el.hidden=!show; });
-  // Foldable setup: hide the body, keep the summary + toggle visible.
+  // Settings panel, closed by default (setupOpen, not the legacy setupCollapsed).
   const panel=document.getElementById('studyPanel');
-  if(panel) panel.classList.toggle('collapsed', !!s.setupCollapsed);
+  if(panel) panel.classList.toggle('open', !!s.setupOpen);
   const toggle=document.getElementById('setupToggle');
-  if(toggle){ toggle.textContent = s.setupCollapsed ? 'Show setup' : 'Hide setup'; toggle.setAttribute('aria-expanded', String(!s.setupCollapsed)); }
+  if(toggle){ toggle.textContent='Settings'; toggle.setAttribute('aria-expanded', String(!!s.setupOpen)); }
+  const layout=document.getElementById('cardLayout');
+  if(layout && document.activeElement!==layout) layout.value=currentLayoutValue();
   const np=document.getElementById('newPerDay');
   if(np && document.activeElement!==np) np.value=s.newPerDay;
 }
@@ -175,9 +173,19 @@ document.querySelectorAll('.seg').forEach(seg=>seg.addEventListener('click',e=>{
   save(); syncSideControls(); renderStudyDeckSummary(); renderStudy();
 }));
 document.getElementById('setupToggle')?.addEventListener('click',()=>{
-  state.settings.setupCollapsed=!state.settings.setupCollapsed;
+  state.settings.setupOpen=!state.settings.setupOpen;
   save(); syncSideControls();
 });
+function currentLayoutValue(){
+  const s=state.settings;
+  for(const [key,p] of Object.entries(PRESETS)){
+    const match = p.threeSided
+      ? (s.threeSided && p.side1===s.side1 && p.side2===s.side2 && p.side3===s.side3)
+      : (!s.threeSided && p.frontField===s.frontField && p.frontExtra===s.frontExtra && p.backField===s.backField && p.backExtra===s.backExtra);
+    if(match) return key;
+  }
+  return 'custom';
+}
 const PRESETS={
   'chinese-english':{threeSided:false,frontField:'chinese',frontExtra:'none',backField:'english',backExtra:'pinyin'},
   'pinyin-chinese':{threeSided:false,frontField:'pinyin',frontExtra:'none',backField:'chinese',backExtra:'english'},
@@ -187,11 +195,12 @@ const PRESETS={
   'three-pinyin-chinese-english':{threeSided:true,side1:'pinyin',side2:'chinese',side3:'english'},
   'three-english-chinese-pinyin':{threeSided:true,side1:'english',side2:'chinese',side3:'pinyin'},
 };
-document.querySelectorAll('[data-preset]').forEach(btn=>btn.addEventListener('click',()=>{
-  Object.assign(state.settings, PRESETS[btn.dataset.preset]);
+document.getElementById('cardLayout')?.addEventListener('change',e=>{
+  if(e.target.value==='custom' || !PRESETS[e.target.value]) return;
+  Object.assign(state.settings, PRESETS[e.target.value]);
   stage=0;
   save(); syncSideControls(); renderStudyDeckSummary(); renderStudy();
-}));
+});
 document.getElementById('newPerDay').addEventListener('change',e=>{ const v=parseInt(e.target.value); state.settings.newPerDay=isNaN(v)?20:Math.min(100,Math.max(1,v)); e.target.value=state.settings.newPerDay; save(); buildQueue(); });
 // Pronunciation via delegation (card id only — no user text embedded in handlers).
 document.addEventListener('click',e=>{

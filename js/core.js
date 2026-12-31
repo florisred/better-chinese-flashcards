@@ -201,7 +201,7 @@ function seedState(){
       tags:[], exampleZh:exZh, exampleEn:exEn, notes:'', createdAt:now,
       state:{reps:0,ease:2.5,interval:0,due:now,lastReview:null,lapses:0}
     })),
-    settings:{view:'study',script:'both',frontField:'chinese',frontExtra:'none',backField:'english',backExtra:'pinyin',showPinyinFront:false,showMeaningFront:false,threeSided:false,side1:'chinese',side2:'pinyin',side3:'english',setupCollapsed:false,newPerDay:20,selectedDeck:'all',selectedDecks:['all'],theme:'light',statsRange:14,statsScope:'all',statsPanels:null},
+    settings:{view:'study',script:'both',frontField:'chinese',frontExtra:'none',backField:'english',backExtra:'pinyin',showPinyinFront:false,showMeaningFront:false,threeSided:false,side1:'chinese',side2:'pinyin',side3:'english',setupCollapsed:false,setupOpen:false,newPerDay:20,selectedDeck:'all',selectedDecks:['all'],theme:'light',statsRange:14,statsScope:'all',statsPanels:null},
     log:[], session:{done:0,total:0,correct:0}, sessions:[]
   };
 }
@@ -224,6 +224,7 @@ function normalizeSettings(s){
   const sideFields=['chinese','pinyin','english'];
   st.threeSided=!!st.threeSided;
   st.setupCollapsed=!!st.setupCollapsed;
+  st.setupOpen=!!st.setupOpen;
   if(!sideFields.includes(st.side1)) st.side1='chinese';
   if(!sideFields.includes(st.side2)||st.side2===st.side1) st.side2=sideFields.find(f=>f!==st.side1);
   if(!sideFields.includes(st.side3)||st.side3===st.side1||st.side3===st.side2) st.side3=sideFields.find(f=>f!==st.side1&&f!==st.side2);
@@ -334,23 +335,24 @@ function setSelectedDecks(ids){
   save();
 }
 function selectedDeckIds(){ return isAllSelected() ? 'all' : (state.settings.selectedDecks||[]); }
-// Read-only summary only: deck selection is made solely on the Decks page
-// (its checkboxes write selectedDecks via setSelectedDecks). Study shows a
-// compact count, not one control per deck, so many decks stay uncluttered.
+// One status line only: the deck(s) and what is left. Deck selection is
+// made solely on the Decks page (its checkboxes write selectedDecks).
 function renderStudyDeckSummary(){
+  const el=document.getElementById('statusLine'); if(!el) return;
   const act=activeDecks();
-  const due=id=>state.cards.filter(c=>c.deckId===id && isDue(c)).length;
   const ids=selectedDeckIds();
   const pool=ids==='all'?act:act.filter(d=>ids.includes(d.id));
-  const dueN=pool.reduce((a,d)=>a+due(d.id),0);
-  const newN=pool.reduce((a,d)=>a+state.cards.filter(c=>c.deckId===d.id && isNew(c)).length,0);
-  const sum=document.getElementById('deckSummary');
-  if(sum) sum.textContent = !act.length ? 'No active decks.'
-    : pool.length ? `${ids==='all' ? 'All decks' : `${pool.length} deck${pool.length>1?'s':''} selected`} · ${dueN} due · ${newN} new`
-    : 'No decks selected — choose decks on the Decks page.';
-  const sess=document.getElementById('sessionSummary');
-  if(sess) sess.textContent = (ids==='all' ? 'All decks' : (ids.length?`${ids.length} deck${ids.length>1?'s':''} selected`:'No decks selected'))
-    + (state.settings.threeSided ? ` · 3-sided: ${fieldLabel(state.settings.side1)} → ${fieldLabel(state.settings.side2)} → ${fieldLabel(state.settings.side3)}` : ' · 2-sided');
+  if(!pool.length){ el.textContent='No decks selected'; return; }
+  const label=pool.length===1?pool[0].name:`${pool.length} decks`;
+  let dueN,newN;
+  if(typeof queue!=='undefined' && queue.length){
+    const left=queue.slice(qIndex);
+    newN=left.filter(isNew).length; dueN=left.length-newN;
+  } else {
+    newN=pool.reduce((a,d)=>a+state.cards.filter(c=>c.deckId===d.id && isNew(c)).length,0);
+    dueN=pool.reduce((a,d)=>a+state.cards.filter(c=>c.deckId===d.id && !isNew(c) && isDue(c)).length,0);
+  }
+  el.textContent=`${label}, ${dueN} due, ${newN} new`;
 }
 function fillDeckSelects(){
   const act=activeDecks();
