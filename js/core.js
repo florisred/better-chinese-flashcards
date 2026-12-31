@@ -349,7 +349,10 @@ function renderStudyDeckSummary(){
     const left=queue.slice(qIndex);
     newN=left.filter(isNew).length; dueN=left.length-newN;
   } else {
-    newN=pool.reduce((a,d)=>a+state.cards.filter(c=>c.deckId===d.id && isNew(c)).length,0);
+    const todayEntry=state.log.find(x=>x.date===todayStr());
+    const introducedToday=todayEntry ? (todayEntry.introduced||0) : 0;
+    const remaining=remainingNewCards(state.settings.newPerDay, introducedToday);
+    newN=Math.min(remaining, pool.reduce((a,d)=>a+state.cards.filter(c=>c.deckId===d.id && isNew(c)).length,0));
     dueN=pool.reduce((a,d)=>a+state.cards.filter(c=>c.deckId===d.id && !isNew(c) && isDue(c)).length,0);
   }
   el.textContent=`${label}, ${dueN} due, ${newN} new`;

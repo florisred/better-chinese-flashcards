@@ -8,8 +8,9 @@ Go to the [releases page](https://github.com/florisred/better-chinese-flashcards
 
 | Computer | File to choose |
 |---|---|
-| Windows | A file ending in `.exe` |
-| Mac | A file ending in `.dmg`, or a `.zip` file |
+| Mac with an M-series chip | The `.dmg` file with `arm64` in its name. |
+| Intel Mac | The `.dmg` file with `x64` in its name. |
+| Windows | The file with `Setup` in its name installs the app. The other `.exe` file runs without installing. |
 | Linux | A file ending in `.AppImage` |
 
 Linux also has a `.deb` file. This page uses the AppImage steps.

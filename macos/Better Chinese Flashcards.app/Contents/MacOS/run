@@ -1,9 +1,0 @@
-#!/bin/sh
-# Double-click launcher: find index.html by walking up from this bundle.
-DIR="$(cd "$(dirname "$0")" && pwd)"
-while [ "$DIR" != "/" ]; do
-  if [ -f "$DIR/index.html" ]; then open "$DIR/index.html"; exit 0; fi
-  DIR="$(dirname "$DIR")"
-done
-echo "index.html not found above the app bundle." >&2
-exit 1
