@@ -1,0 +1,248 @@
+// Import/Export: JSON, CSV, backup restore.
+// Classic script: shares the global scope with the other js/ files; load order is the order in index.html.
+// ---------- Import / Export ----------
+function download(name,content,type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),500); }
+// Export: deck selection, combined vs per-deck files, column / progress options.
+let exportDeckSel=null; // null = all decks selected
+function radioVal(name){ const el=document.querySelector(`input[name="${name}"]:checked`); return el?el.value:null; }
+function renderExportDeckPicker(){
+  const el=document.getElementById('exportDeckList'); if(!el) return;
+  const sel=exportDeckSel ?? state.decks.map(d=>d.id);
+  el.innerHTML=state.decks.length ? state.decks.map(d=>{
+    const n=state.cards.filter(c=>c.deckId===d.id).length;
+    return `<label><input type="checkbox" data-export-deck="${d.id}" style="width:auto" ${sel.includes(d.id)?'checked':''}> ${escHtml(d.name)}${d.archived?' <span class="muted">(archived)</span>':''} <span class="muted small">${n} card(s)</span></label>`;
+  }).join('') : '<span class="muted small">No decks yet.</span>';
+  el.querySelectorAll('[data-export-deck]').forEach(cb=>cb.addEventListener('change',()=>{
+    exportDeckSel=[...el.querySelectorAll('[data-export-deck]:checked')].map(x=>x.dataset.exportDeck);
+  }));
+}
+function selectedExportDecks(){ return state.decks.filter(d=>exportDeckSel===null || exportDeckSel.includes(d.id)); }
+function slugifyDeck(d){ const s=(d.name||d.id).trim().replace(/[^\w\u4e00-\u9fff\u3040-\u30ff-]/g,'-').replace(/^-+|-+$/g,''); return s||d.id; }
+function exportColumns(){
+  const order=['simplified','traditional','pinyin','meaning','deck','hsk','tags','example_zh','example_en','notes'];
+  const on=new Set([...document.querySelectorAll('[data-export-col]:checked')].map(x=>x.dataset.exportCol));
+  return order.filter(k=>['simplified','meaning','deck'].includes(k)||on.has(k));
+}
+function cardRowValues(c,cols){
+  const vals={simplified:c.simplified,traditional:c.traditional,pinyin:c.pinyin||'',meaning:c.meaning,deck:deckName(c.deckId),hsk:c.hsk||'',tags:c.tags.join(', '),example_zh:c.exampleZh||'',example_en:c.exampleEn||'',notes:c.notes||''};
+  return cols.map(k=>vals[k]);
+}
+function toCSV(cards,cols){ const esc=v=>`"${String(v||'').replaceAll('"','""')}"`;
+  return [cols.join(',')].concat(cards.map(c=>cardRowValues(c,cols).map(esc).join(','))).join('\n'); }
+function exportJSONPayload(decks,cards){
+  const progress=document.getElementById('exportProgress')?.checked ?? true;
+  const meta=document.getElementById('exportDeckMeta')?.checked ?? true;
+  return {
+    decks: meta ? decks.map(d=>({id:d.id,name:d.name,desc:d.desc||'',archived:!!d.archived})) : [],
+    cards: cards.map(c=>{ if(progress) return c; const {state, ...rest}=c; return {...rest, deck:deckName(c.deckId)}; }),
+  };
+}
+function doExport(kind){
+  const msg=document.getElementById('exportMsg');
+  const decks=selectedExportDecks();
+  if(!decks.length){ msg.textContent='Select at least one deck to export.'; return; }
+  const all=decks.length===state.decks.length;
+  const mode=radioVal('exportMode')||'combined';
+  const cols=exportColumns();
+  const cardsFor=d=>state.cards.filter(c=>c.deckId===d.id);
+  const nameFor=(d)=>`${slugifyDeck(d)}.${kind==='xlsx'?'xlsx':kind}`;
+  const combinedName=`${all?'chinese-flashcards':'chinese-flashcards-selected'}.${kind==='xlsx'?'xlsx':kind}`;
+  const write=(deck,cards)=>{
+    if(kind==='json') download(nameFor(deck)||combinedName, JSON.stringify(exportJSONPayload(deck?[deck]:decks, cards),null,2),'application/json');
+    else if(kind==='csv') download(nameFor(deck)||combinedName, toCSV(cards,cols),'text/csv');
+    else downloadBlob(nameFor(deck)||combinedName, buildXLSX(toXLSXRows(cards,cols)));
+  };
+  if(mode==='separate'){
+    decks.forEach(d=>write(d,cardsFor(d)));
+    msg.textContent=`Downloaded ${decks.length} file(s) — one per deck.`;
+  } else {
+    const allCards=decks.flatMap(cardsFor);
+    if(kind==='json') download(combinedName, JSON.stringify(exportJSONPayload(decks,allCards),null,2),'application/json');
+    else if(kind==='csv') download(combinedName, toCSV(allCards,cols),'text/csv');
+    else downloadBlob(combinedName, buildXLSX(toXLSXRows(allCards,cols)));
+    msg.textContent=`Exported ${allCards.length} card(s) from ${decks.length} deck(s) as one file.`;
+  }
+}
+document.getElementById('exportBackup').addEventListener('click',()=>{
+  download('chinese-flashcards-full-backup.json', JSON.stringify({format:'backup',version:1,decks:state.decks,cards:state.cards,settings:state.settings,log:state.log,sessions:state.sessions,session:state.session},null,2),'application/json');
+  document.getElementById('exportMsg').textContent='Full backup downloaded (decks, cards, settings, review log, sessions).';
+});
+document.getElementById('exportJson').addEventListener('click',()=>doExport('json'));
+document.getElementById('exportCsv').addEventListener('click',()=>doExport('csv'));
+document.getElementById('exportSelectAll').addEventListener('click',()=>{ exportDeckSel=null; renderExportDeckPicker(); });
+document.getElementById('exportSelectNone').addEventListener('click',()=>{ exportDeckSel=[]; renderExportDeckPicker(); });
+document.getElementById('sampleCsv').addEventListener('click',()=>download('sample.csv','simplified,traditional,pinyin,meaning,deck,hsk,tags,example_zh,example_en,notes\n你好,你好,nǐ hǎo,hello,HSK 1,1,greeting,你好吗？,How are you?,\n谢谢,謝謝,xièxie,thank you,Common phrases,1,greeting,谢谢你！,Thank you!,','text/csv'));
+// Import: preview decks in the file, then import only the selected ones.
+let pendingImport=null; // {format, list, decksMeta}
+function renderImportDestSelect(){
+  const el=document.getElementById('importDestDeck'); if(!el) return;
+  const prev=el.value;
+  const act=activeDecks();
+  el.innerHTML=act.map(d=>`<option value="${d.id}">${escHtml(d.name)}</option>`).join('') || '<option value="">(no active decks)</option>';
+  el.value=act.some(d=>d.id===prev)?prev:(act[0]?.id||'');
+}
+function getImportOptions(){
+  return {
+    dest: radioVal('importDest')||'file',
+    destDeckId: document.getElementById('importDestDeck')?.value || '',
+    newDeckName: document.getElementById('importNewDeckName')?.value?.trim() || '',
+    createDecks: document.getElementById('importCreateDecks')?.checked ?? true,
+    onDuplicate: radioVal('importDup')||'skip',
+    preserveState: document.getElementById('importPreserveState')?.checked ?? true,
+  };
+}
+function importGroupKey(raw,decksMeta){
+  if(raw.deck && String(raw.deck).trim()) return String(raw.deck).trim();
+  if(raw.deckId){
+    const d=(decksMeta||[]).find(x=>x.id===raw.deckId) || state.decks.find(x=>x.id===raw.deckId);
+    return d ? d.name : raw.deckId;
+  }
+  return '(no deck)';
+}
+function renderImportPreview(format,list,decksMeta,msgEl){
+  const el=document.getElementById(format+'Preview');
+  const groups=new Map();
+  list.forEach(raw=>{ const k=importGroupKey(raw,decksMeta); groups.set(k,(groups.get(k)||0)+1); });
+  el.innerHTML = groups.size ?
+    `<h3>Decks in this file — import selected (${list.length} card(s))</h3>
+     <div class="deck-pick">${[...groups.entries()].map(([k,n])=>`<label><input type="checkbox" data-import-group="${escHtml(k)}" style="width:auto" checked> ${escHtml(k)} <span class="muted small">${n} card(s)</span></label>`).join('')}</div>
+     <div class="flex"><button class="secondary" data-preview-all>Select all</button><button class="secondary" data-preview-none>Select none</button></div>`
+    : '<h3>No cards found in this file.</h3>';
+  el.querySelector('[data-preview-all]')?.addEventListener('click',()=>el.querySelectorAll('[data-import-group]').forEach(cb=>cb.checked=true));
+  el.querySelector('[data-preview-none]')?.addEventListener('click',()=>el.querySelectorAll('[data-import-group]').forEach(cb=>cb.checked=false));
+  msgEl.textContent=`Preview: ${list.length} card(s) in ${groups.size} deck(s). Tick the decks to import, then “Import selected decks”.`;
+}
+function isSafeId(v){ return typeof v==='string' && /^[A-Za-z0-9_-]+$/.test(v); }
+function validImportedState(s){ return s && typeof s==='object' && Number.isFinite(s.reps) && Number.isFinite(s.ease) && Number.isFinite(s.interval) && Number.isFinite(s.due) && Number.isFinite(s.lapses); }
+function importCards(list,msgEl,opts,decksMeta){
+  opts=opts||getImportOptions();
+  let added=0, updated=0, skipped=0;
+  const freshState=()=>({reps:0,ease:2.5,interval:0,due:Date.now(),lastReview:null,lapses:0});
+  if(opts.dest==='file' && opts.createDecks && decksMeta){
+    const refIds=new Set(list.map(r=>r.deckId).filter(Boolean));
+    const refNames=new Set(list.map(r=>String(r.deck||'').trim().toLowerCase()).filter(Boolean));
+    decksMeta.forEach(d=>{
+      if(!isSafeId(d.id)) return; // imported deck ids must be safe identifiers
+      if(!state.decks.some(x=>x.id===d.id) && (refIds.has(d.id) || refNames.has(String(d.name||'').trim().toLowerCase())))
+        state.decks.push({id:d.id,name:d.name,desc:d.desc||'',archived:!!d.archived});
+    });
+  }
+  let newDeckId=null, newDeckNameUsed='';
+  list.forEach(raw=>{
+    if(!raw.simplified||!raw.meaning){ skipped++; return; }
+    let deckId=null;
+    if(opts.dest==='new'){
+      // Create the new deck lazily on the first valid card, so an all-skipped
+      // import leaves no empty deck behind. A name matching an active deck
+      // reuses that deck instead of creating a duplicate-named one.
+      if(!newDeckId){
+        newDeckNameUsed=(opts.newDeckName||'Imported').trim()||'Imported';
+        const match=state.decks.find(d=>!d.archived && d.name.toLowerCase()===newDeckNameUsed.toLowerCase());
+        newDeckId=match?match.id:uid();
+        if(!match) state.decks.push({id:newDeckId,name:newDeckNameUsed,desc:'Imported',archived:false});
+      }
+      deckId=newDeckId;
+    } else if(opts.dest==='existing'){
+      deckId=opts.destDeckId && state.decks.some(d=>d.id===opts.destDeckId) ? opts.destDeckId : null;
+    } else {
+      deckId=raw.deckId && state.decks.find(d=>d.id===raw.deckId)?.id
+        || state.decks.find(d=>d.name.toLowerCase()===(raw.deck||'').toLowerCase())?.id;
+      if(!deckId && opts.createDecks && raw.deck && String(raw.deck).trim()){
+        deckId=uid(); state.decks.push({id:deckId,name:String(raw.deck).trim(),desc:'Imported',archived:false});
+      }
+    }
+    if(!deckId){ skipped++; return; } // no silent fallback to the first active deck
+    const existing=state.cards.find(c=>c.deckId===deckId && ((raw.id && c.id===raw.id) || c.simplified===raw.simplified));
+    if(existing && opts.onDuplicate==='skip'){ skipped++; return; }
+    if(existing && opts.onDuplicate==='update'){
+      Object.assign(existing,{
+        simplified:raw.simplified, traditional:raw.traditional||raw.simplified, pinyin:raw.pinyin||'',
+        meaning:raw.meaning, hsk:parseInt(raw.hsk)||null,
+        tags:Array.isArray(raw.tags)?raw.tags:(typeof raw.tags==='string'?raw.tags.split(',').map(s=>s.trim()).filter(Boolean):[]),
+        exampleZh:raw.example_zh||raw.exampleZh||'', exampleEn:raw.example_en||raw.exampleEn||'', notes:raw.notes||'',
+      });
+      if(opts.preserveState && validImportedState(raw.state)) existing.state=raw.state;
+      updated++; return;
+    }
+    state.cards.push({id:(isSafeId(raw.id) && !state.cards.some(c=>c.id===raw.id))?raw.id:uid(), deckId,
+      simplified:raw.simplified, traditional:raw.traditional||raw.simplified, pinyin:raw.pinyin||'',
+      meaning:raw.meaning, hsk:parseInt(raw.hsk)||null,
+      tags:Array.isArray(raw.tags)?raw.tags:(typeof raw.tags==='string'?raw.tags.split(',').map(s=>s.trim()).filter(Boolean):[]),
+      exampleZh:raw.example_zh||raw.exampleZh||'', exampleEn:raw.example_en||raw.exampleEn||'', notes:raw.notes||'',
+      createdAt:raw.createdAt||Date.now(), state:(opts.preserveState && validImportedState(raw.state))?raw.state:freshState()});
+    added++;
+  });
+  save(); fillDeckSelects(); renderExportDeckPicker(); renderImportDestSelect(); buildQueue(); renderBrowse();
+  msgEl.textContent=`Imported ${added} card(s), updated ${updated}, skipped ${skipped}.${newDeckNameUsed?` Into deck “${newDeckNameUsed}”.`:''}`;
+}
+function importSelected(format){
+  const msgEl=document.getElementById(format+'Msg');
+  if(!pendingImport || pendingImport.format!==format){ msgEl.textContent='Preview first, then import the selected decks.'; return; }
+  if(pendingImport.format==='backup'){ if(!confirm('Restore this full backup? Current decks, cards, settings and history will be replaced.')) return; restoreBackup(pendingImport.backup); msgEl.textContent='Full backup restored.'; pendingImport=null; return; }
+  const sel=[...document.getElementById(format+'Preview').querySelectorAll('[data-import-group]:checked')].map(x=>x.dataset.importGroup);
+  if(!sel.length){ msgEl.textContent='Select at least one deck in the preview.'; return; }
+  const list=pendingImport.list.filter(raw=>sel.includes(importGroupKey(raw,pendingImport.decksMeta)));
+  importCards(list,msgEl,getImportOptions(),pendingImport.decksMeta);
+}
+document.getElementById('previewJson').addEventListener('click',()=>{
+  try{ const data=JSON.parse(document.getElementById('jsonInput').value);
+    if(data && data.format==='backup' && Array.isArray(data.cards) && Array.isArray(data.decks) && data.settings){
+      pendingImport={format:'backup',list:data.cards,decksMeta:data.decks,backup:data};
+      document.getElementById('jsonPreview').innerHTML='<h3>Full backup detected</h3><p class="muted small">Importing restores decks, cards, settings, review log and session history.</p>';
+      document.getElementById('jsonMsg').textContent='Full backup preview: restore replaces current data. Use “Import selected decks” to restore.';
+      return;
+    }
+    const list=Array.isArray(data)?data:(data.cards||[]);
+    const decksMeta=Array.isArray(data)?[]:(data.decks||[]);
+    if(!list.length){ document.getElementById('jsonMsg').textContent='No cards found. Expected an array of cards or an object with a “cards” array.'; return; }
+    pendingImport={format:'json',list,decksMeta};
+    renderImportPreview('json',list,decksMeta,document.getElementById('jsonMsg'));
+  }catch(e){ document.getElementById('jsonMsg').textContent='Invalid JSON: '+e.message; }
+});
+function restoreBackup(data){
+  if(!isValidState({decks:data.decks,cards:data.cards,settings:data.settings,log:Array.isArray(data.log)?data.log:[],sessions:[]})) return;
+  state.decks=data.decks.filter(d=>isSafeId(d.id));
+  state.cards=data.cards.filter(c=>isSafeId(c.id) && validImportedState(c.state));
+  state.settings=normalizeSettings({...state.settings, ...data.settings});
+  state.log=Array.isArray(data.log)?data.log:[];
+  state.sessions=Array.isArray(data.sessions)?data.sessions:[];
+  state.session=data.session||{done:0,total:0,correct:0};
+  save(); fillDeckSelects(); renderExportDeckPicker(); renderImportDestSelect(); syncSideControls(); document.body.classList.toggle('dark',state.settings.theme==='dark'); buildQueue(); renderBrowse(); renderDecks(); renderStats();
+}
+document.getElementById('importJson').addEventListener('click',()=>importSelected('json'));
+function parseCSV(text){
+  text=String(text).replace(/^\uFEFF/,''); // strip BOM — it would corrupt the first header
+  const rows=[]; let row=[], cur='', inQ=false;
+  for(let i=0;i<text.length;i++){ const ch=text[i];
+    if(ch==='"'){ if(inQ&&text[i+1]==='"'){cur+='"';i++;} else inQ=!inQ; }
+    else if(ch===','&&!inQ){ row.push(cur);cur=''; }
+    else if((ch==='\n'||ch==='\r')&&!inQ){ if(ch==='\r'&&text[i+1]==='\n')i++; row.push(cur); rows.push(row); row=[];cur=''; }
+    else cur+=ch; }
+  if(cur||row.length){ row.push(cur); rows.push(row); }
+  if(!rows.length || !rows[0].length) return [];
+  const head=rows[0].map(h=>h.trim().toLowerCase());
+  const known=['simplified','traditional','pinyin','meaning','deck','hsk','tags','example_zh','example_en','notes','id','deckid'];
+  if(!head.some(h=>known.includes(h))){
+    // Header-less CSV: positional order matching rowsToCards.
+    return rows.filter(r=>r.some(v=>v.trim())).map(r=>({simplified:r[0]||'',traditional:r[1]||'',pinyin:r[2]||'',meaning:r[3]||'',deck:r[4]||'',hsk:r[5]||'',tags:r[6]||'',example_zh:r[7]||'',example_en:r[8]||'',notes:r[9]||''}));
+  }
+  return rows.slice(1).filter(r=>r.some(v=>v.trim())).map(r=>Object.fromEntries(head.map((h,i)=>[h,r[i]||''])));
+}
+document.getElementById('previewCsv').addEventListener('click',()=>{
+  const txt=document.getElementById('csvInput').value;
+  if(!txt.trim()){ document.getElementById('csvMsg').textContent='Paste CSV first.'; return; }
+  const list=parseCSV(txt);
+  if(!list.length){ document.getElementById('csvMsg').textContent='No cards found in this CSV.'; return; }
+  pendingImport={format:'csv',list,decksMeta:[]};
+  renderImportPreview('csv',list,[],document.getElementById('csvMsg'));
+});
+document.getElementById('importCsv').addEventListener('click',()=>importSelected('csv'));
+[['jsonFile','jsonInput'],['csvFile','csvInput']].forEach(([fileId,inputId])=>{
+  document.getElementById(fileId).addEventListener('change',e=>{
+    const f=e.target.files[0]; if(!f) return;
+    if(pendingImport && pendingImport.format===fileId.replace('File','').toLowerCase()){ pendingImport=null; document.getElementById(fileId.replace('File','').toLowerCase()+'Preview').innerHTML=''; }
+    const r=new FileReader();
+    r.onload=()=>document.getElementById(inputId).value=r.result; r.readAsText(f);
+  });
+});
+document.getElementById('xlsxFile').addEventListener('change',()=>{ if(pendingImport?.format==='xlsx'){ pendingImport=null; document.getElementById('xlsxPreview').innerHTML=''; } });

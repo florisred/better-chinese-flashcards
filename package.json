@@ -28,6 +28,8 @@
     "files": [
       "index.html",
       "main.js",
+      "css/**/*",
+      "js/**/*",
       "assets/**/*"
     ],
     "mac": {

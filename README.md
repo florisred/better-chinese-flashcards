@@ -4,7 +4,7 @@ Flashcards for **simplified and traditional Chinese**, with spaced repetition (A
 
 ## Run it — no build needed
 
-Open `index.html` in any browser, or:
+The app is plain files (`index.html`, `css/app.css`, `js/*.js`) with no build step. Open `index.html` in any browser, or:
 
 ```bash
 python3 -m http.server 8000   # then open http://localhost:8000

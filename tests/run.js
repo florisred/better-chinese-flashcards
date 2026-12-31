@@ -1,14 +1,18 @@
-// Extract pure functions from index.html and test them in Node (no deps).
+// Extract pure functions from js/*.js and test them in Node (no deps).
 const fs=require('fs');
-const html=fs.readFileSync(__dirname+'/../index.html','utf8');
+const jsFiles=fs.readdirSync(__dirname+'/../js').filter(f=>f.endsWith('.js')).sort()
+  .map(f=>fs.readFileSync(__dirname+'/../js/'+f,'utf8'));
 function extract(name){
-  const start=html.indexOf(`function ${name}(`);
-  if(start<0) throw new Error('missing '+name);
-  const i=html.indexOf('{',start); let depth=0,end=-1;
-  for(let j=i;j<html.length;j++){ if(html[j]==='{')depth++; else if(html[j]==='}'){depth--; if(depth===0){end=j+1;break;}} }
-  return html.slice(start,end);
+  for(const src of jsFiles){
+    const start=src.indexOf(`function ${name}(`);
+    if(start<0) continue;
+    const i=src.indexOf('{',start); let depth=0,end=-1;
+    for(let j=i;j<src.length;j++){ if(src[j]==='{')depth++; else if(src[j]==='}'){depth--; if(depth===0){end=j+1;break;}} }
+    return src.slice(start,end);
+  }
+  throw new Error('missing '+name);
 }
-const aliases=(()=>{ const s=html.indexOf('const XLSX_ALIASES='), e=html.indexOf('};',s)+2; return html.slice(s,e); })();
+const aliases=(()=>{ for(const src of jsFiles){ const s=src.indexOf('const XLSX_ALIASES='), e=src.indexOf('};',s)+2; if(s>=0) return src.slice(s,e); } throw new Error('missing XLSX_ALIASES'); })();
 const src=[aliases,extract('nextInterval'),extract('medianOf'),extract('parseCSV'),extract('isSafeId'),extract('validImportedState'),extract('colLetter'),extract('rowsToCards')].join('\n');
 const factory=new Function(src+'; return {nextInterval,medianOf,parseCSV,isSafeId,validImportedState,colLetter,rowsToCards};');
 const {nextInterval,medianOf,parseCSV,isSafeId,validImportedState,colLetter,rowsToCards}=factory();
