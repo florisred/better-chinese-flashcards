@@ -60,6 +60,50 @@ check('due today', deckDueInfo({dueDate:todayKey})?.text.includes('(today)'));
 check('due no date', deckDueInfo({})===null && deckDueInfo({dueDate:'bogus'})===null);
 check('seed pinyin fixed on exact old entry', (()=>{ const s={cards:[{simplified:'电脑',pinyin:'diǎnǎo'}]}; fixSeedPinyin(s); return s.cards[0].pinyin==='diànnǎo'; })());
 check('seed pinyin untouched when user edited', (()=>{ const s={cards:[{simplified:'电脑',pinyin:'diànǎo'},{simplified:'牛奶',pinyin:'niǔnǎi'}]}; fixSeedPinyin(s); return s.cards[0].pinyin==='diànǎo' && s.cards[1].pinyin==='niǔnǎi'; })());
+// Store IPC handlers: load the real main.js with a fake 'electron' module.
+// The fake event accepts only the FIRST returnValue assignment, like Electron.
+{
+  const os=require('os');
+  const path=require('path');
+  const Module=require('module');
+  const tempDir=fs.mkdtempSync(path.join(os.tmpdir(),'better-chinese-flashcards-store-'));
+  const handlers={};
+  const fakeElectron={
+    app:{ getPath:()=>tempDir, whenReady:()=>new Promise(()=>{}), on:()=>{}, quit:()=>{} },
+    BrowserWindow:class{ static getAllWindows(){ return []; } },
+    ipcMain:{ on:(channel,fn)=>{ handlers[channel]=fn; } },
+    dialog:{ showErrorBox:()=>{} },
+  };
+  const originalLoad=Module._load;
+  Module._load=function(request,parent,isMain){
+    if(request==='electron') return fakeElectron;
+    return originalLoad.apply(this,arguments);
+  };
+  try { require(path.join(__dirname,'..','main.js')); }
+  finally { Module._load=originalLoad; }
+  function makeEvent(){
+    let value, assigned=false;
+    const event={};
+    Object.defineProperty(event,'returnValue',{
+      get(){ return value; },
+      set(v){ if(!assigned){ assigned=true; value=v; } },
+    });
+    return event;
+  }
+  function callStore(channel,payload){
+    const event=makeEvent();
+    handlers[channel](event,payload);
+    return event.returnValue;
+  }
+  check('store:load with no file gives null', callStore('store:load')===null);
+  const savedPayload=JSON.stringify({cards:[],settings:{}});
+  check('store:save gives true', callStore('store:save',savedPayload)===true);
+  check('store:load gives exactly saved text', callStore('store:load')===savedPayload);
+  const fileBefore=fs.readFileSync(path.join(tempDir,'data.json'),'utf8');
+  check('store:save invalid JSON gives false', callStore('store:save','{invalid')===false);
+  check('store:save invalid JSON leaves file unchanged', fs.readFileSync(path.join(tempDir,'data.json'),'utf8')===fileBefore);
+  fs.rmSync(tempDir,{recursive:true,force:true});
+}
 (async()=>{
   const blob=buildXLSX([['simplified','meaning'],['你好','hello']]);
   const text=new TextDecoder().decode(await blob.arrayBuffer());

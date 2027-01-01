@@ -18,11 +18,11 @@ function dataFile() { return path.join(app.getPath('userData'), 'data.json'); }
 let loadFailed = false;
 
 ipcMain.on('store:load', (event) => {
-  event.returnValue = null;
+  let result = null;
   try {
     const file = dataFile();
     if (fs.existsSync(file)) {
-      event.returnValue = fs.readFileSync(file, 'utf8');
+      result = fs.readFileSync(file, 'utf8');
       loadFailed = false;
     }
   } catch (e) {
@@ -36,32 +36,40 @@ ipcMain.on('store:load', (event) => {
       'Saved progress could not be read',
       'Your saved progress could not be read. It has not been changed. Close the app and try again.'
     );
+  } finally {
+    event.returnValue = result;
   }
 });
 
 ipcMain.on('store:save', (event, payload) => {
-  event.returnValue = false;
-  if (loadFailed) return; // Do not write, copy, or rename any file.
-  if (typeof payload !== 'string') return;
-  try { JSON.parse(payload); } catch (e) { console.error('store:save rejected invalid JSON payload:', e); return; } // never write invalid JSON
+  let result = false;
   try {
+    if (loadFailed) return; // Do not write, copy, or rename any file.
+    if (typeof payload !== 'string') return;
+    try { JSON.parse(payload); } catch (e) { console.error('store:save rejected invalid JSON payload:', e); return; } // never write invalid JSON
     const file = dataFile();
     fs.mkdirSync(path.dirname(file), { recursive: true });
     if (fs.existsSync(file)) { try { fs.copyFileSync(file, file + '.bak'); } catch (e) { console.error('store:save failed to copy previous file to .bak:', e); } }
     const tmp = file + '.tmp';
     fs.writeFileSync(tmp, payload, 'utf8');
     fs.renameSync(tmp, file);
-    event.returnValue = true;
+    result = true;
   } catch (e) { console.error('store:save failed:', e); /* renderer falls back to its secondary store */ }
+  finally {
+    event.returnValue = result;
+  }
 });
 
 ipcMain.on('store:backupCorrupt', (event, raw) => {
-  event.returnValue = false;
-  if (typeof raw !== 'string') return;
+  let result = false;
   try {
+    if (typeof raw !== 'string') return;
     fs.writeFileSync(dataFile() + '.corrupt-' + Date.now() + '.json', raw, 'utf8');
-    event.returnValue = true;
-  } catch (e) { console.error('store:backupCorrupt failed:', e); /* returnValue stays false */ }
+    result = true;
+  } catch (e) { console.error('store:backupCorrupt failed:', e); /* result stays false */ }
+  finally {
+    event.returnValue = result;
+  }
 });
 
 function createWindow() {
