@@ -52,10 +52,12 @@ Spaced repetition means the app shows a card again after a wait, and the wait gr
 
 | Grade | What it means | When the card comes back |
 |---|---|---|
-| Again | You did not remember the card. | Again in this session, then in 1 day. |
+| Again | You did not remember the card. A new card counts as 1 lapse, with ease unchanged. A card you have seen before adds 1 lapse and lowers ease by 0.2 (minimum 1.3). An already failed card keeps its lapse count and ease. | Again in this session, then in 1 day. The next due time is now, so it stays due until remembered. |
 | Hard | You remembered it, but it took effort. | A new card comes back in 1 day. A card you have seen before comes back a bit longer than last time, and at least 1 day longer. |
 | Good | You remembered it. | A new card comes back in 1 day. A card you have seen before comes back after a longer wait than Hard, based on earlier answers. The button shows the exact number of days. |
 | Easy | You remembered it with little effort. | A new card comes back in 4 days. A card you have seen before comes back longer than Good, and at least 1 day longer than Good would give. The button shows the exact number of days. |
+
+Hard, Good and Easy due times are set to 04:00 local time, counting from the study day that starts at 04:00.
 
 ## Features
 

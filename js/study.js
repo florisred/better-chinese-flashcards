@@ -1,6 +1,6 @@
 // Study: queue, card rendering, side controls, presets, delegation/keyboard.
 // Classic script: shares the global scope with the other js/ files; load order is the order in index.html.
-let queue=[], qIndex=0, stage=0, currentCard=null;
+let queue=[], qIndex=0, stage=0, currentCard=null, queueDate=null;
 function maxStage(){ return state.settings.threeSided ? 2 : 1; }
 function isFinalStage(){ return stage>=maxStage(); }
 function sideOrder(){ return [state.settings.side1, state.settings.side2, state.settings.side3]; }
@@ -26,14 +26,24 @@ function buildQueue(){
     state.sessions.push({date:dayKey(new Date()),done:state.session.done,total:state.session.total,correct:state.session.correct});
     if(state.sessions.length>100) state.sessions=state.sessions.slice(-100);
   }
-  queue=[...due,...news]; qIndex=0; stage=0; state.session={done:0,total:queue.length,correct:0};
+  queue=[...due,...news]; qIndex=0; stage=0; queueDate=todayStr(); state.session={done:0,total:queue.length,correct:0};
   currentCard=queue[0]||null;
   renderStudyDeckSummary(); renderStudy();
 }
+// Rebuild only when the session is finished or the date has changed;
+// an unfinished session on the same date is left untouched.
+function maybeRebuildQueue(){
+  if(!queue.length){ if(state.cards.length) buildQueue(); else renderStudy(); return; }
+  if(qIndex>=queue.length || queueDate!==todayStr()) buildQueue();
+  else renderStudy();
+}
+window.addEventListener('focus',()=>{
+  if(document.getElementById('view-study')?.classList.contains('active')) maybeRebuildQueue();
+});
 function displayScript(c){
   const s=state.settings.script;
-  if(s==='simplified') return {main:c.simplified, alt:c.traditional!==c.simplified?c.traditional:''};
-  if(s==='traditional') return {main:c.traditional, alt:c.simplified!==c.traditional?c.simplified:''};
+  if(s==='simplified') return {main:c.simplified, alt:''};
+  if(s==='traditional') return {main:c.traditional, alt:''};
   return {main:c.simplified, alt:c.traditional!==c.simplified?c.traditional:''};
 }
 function fieldLabel(f){ return {chinese:'Chinese',pinyin:'Pinyin',english:'English'}[f]||f; }
@@ -85,7 +95,7 @@ function renderStudy(){
       ${finalExtras}
       ${!final?`<button class="flipbtn" data-action="advance">${state.settings.threeSided?'Reveal next side':'Flip card'}</button>`:''}
       ${final?`<div class="grades">
-        <button class="grade a" data-action="rate" data-grade="again">Again<small>${nextInterval(c,'again')}d</small></button>
+        <button class="grade a" data-action="rate" data-grade="again">Again<small>this session</small></button>
         <button class="grade h" data-action="rate" data-grade="hard">Hard<small>${nextInterval(c,'hard')}d</small></button>
         <button class="grade g" data-action="rate" data-grade="good">Good<small>${nextInterval(c,'good')}d</small></button>
         <button class="grade e" data-action="rate" data-grade="easy">Easy<small>${nextInterval(c,'easy')}d</small></button>
@@ -103,6 +113,7 @@ function rate(g){ if(!currentCard) return; gradeCard(currentCard,g); qIndex++; s
   if(queue.length && qIndex>=queue.length && state.session.total>0){
     state.sessions.push({date:dayKey(new Date()),done:state.session.done,total:state.session.total,correct:state.session.correct});
     if(state.sessions.length>100) state.sessions=state.sessions.slice(-100);
+    save();
   }
   renderStudy(); }
 function speak(text){ try{ const u=new SpeechSynthesisUtterance(text); u.lang='zh-CN'; u.rate=0.9; speechSynthesis.speak(u);}catch(e){ console.error('speak failed:', e); } }
@@ -120,7 +131,7 @@ function editCard(id){
   document.getElementById('formMsg').textContent='Editing does not change progress or schedule.';
   window.scrollTo(0,0);
 }
-document.getElementById('rebuildQueue').addEventListener('click',buildQueue);
+document.getElementById('rebuildQueue').addEventListener('click',()=>{ buildQueue(); if(document.activeElement) document.activeElement.blur(); });
 // Segmented controls: exactly one Main per side; the Also-show option equal to
 // Main is disabled, so a side can never show the same field twice. Front and
 // back mains are independent — changing one never moves the other. Changes
@@ -170,10 +181,12 @@ document.querySelectorAll('.seg').forEach(seg=>seg.addEventListener('click',e=>{
     if(state.settings[side+'Extra']===b.dataset.value) state.settings[side+'Extra']='none';
   }
   else state.settings[side+'Extra']=b.dataset.value;
+  if(document.activeElement) document.activeElement.blur();
   save(); syncSideControls(); renderStudyDeckSummary(); renderStudy();
 }));
 document.getElementById('setupToggle')?.addEventListener('click',()=>{
   state.settings.setupOpen=!state.settings.setupOpen;
+  if(document.activeElement) document.activeElement.blur();
   save(); syncSideControls();
 });
 function currentLayoutValue(){
@@ -199,9 +212,10 @@ document.getElementById('cardLayout')?.addEventListener('change',e=>{
   if(e.target.value==='custom' || !PRESETS[e.target.value]) return;
   Object.assign(state.settings, PRESETS[e.target.value]);
   stage=0;
+  if(document.activeElement) document.activeElement.blur();
   save(); syncSideControls(); renderStudyDeckSummary(); renderStudy();
 });
-document.getElementById('newPerDay').addEventListener('change',e=>{ const v=parseInt(e.target.value); state.settings.newPerDay=isNaN(v)?20:Math.min(100,Math.max(1,v)); e.target.value=state.settings.newPerDay; save(); buildQueue(); });
+document.getElementById('newPerDay').addEventListener('change',e=>{ const v=parseInt(e.target.value); state.settings.newPerDay=isNaN(v)?20:Math.min(100,Math.max(1,v)); e.target.value=state.settings.newPerDay; if(document.activeElement) document.activeElement.blur(); save(); buildQueue(); });
 // Pronunciation via delegation (card id only — no user text embedded in handlers).
 document.addEventListener('click',e=>{
   const btn=e.target.closest('[data-speak]'); if(!btn) return;
@@ -226,6 +240,7 @@ document.addEventListener('click',e=>{
   else if(a==='rename-cancel'){ renameDeckId=null; renderDecks(); }
 });
 document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
   if(!document.getElementById('view-study').classList.contains('active')) return;
   if(['INPUT','TEXTAREA','SELECT','BUTTON'].includes(document.activeElement.tagName)) return;
   if(e.code==='Space'||e.key==='Enter'){ e.preventDefault(); if(!isFinalStage()) advanceStage(); }

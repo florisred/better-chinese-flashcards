@@ -300,11 +300,12 @@
   <div class="cardbox docs-section" id="docs-grades">
     <h2>Grades</h2>
     <table class="doc-table"><thead><tr><th>Grade</th><th>Next time</th><th>What happens</th></tr></thead><tbody>
-      <tr><td><strong>Again</strong></td><td>1 day</td><td>Returns in this session and counts as a lapse.</td></tr>
+      <tr><td><strong>Again</strong></td><td>This session, then 1 day</td><td>Stays due now, so it stays due until remembered. New: lapses 1, ease unchanged. Reviewed: lapses +1, ease −0.2 (minimum 1.3). Already failed: lapses and ease unchanged.</td></tr>
       <tr><td><strong>Hard</strong></td><td>New: 1 day. Reviewed: about 20% longer than last interval, at least 1 day more.</td><td>Shorter than Good.</td></tr>
       <tr><td><strong>Good</strong></td><td>New: 1 day. Reviewed: about ease times last interval.</td><td>Longer than Hard.</td></tr>
       <tr><td><strong>Easy</strong></td><td>New: 4 days. Reviewed: about 30% longer than Good.</td><td>Longest interval.</td></tr>
     </tbody></table>
+    <p>Hard, Good and Easy due times are set to 04:00 local time, counting from the study day that starts at 04:00.</p>
     <p>Cards are labelled new, learning, review or mastered by review count and interval.</p>
   </div>
 

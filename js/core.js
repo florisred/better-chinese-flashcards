@@ -311,7 +311,12 @@ function showView(view){
   if(view==='browse') renderBrowse();
   if(view==='decks') renderDecks();
   if(view==='stats') renderStats();
-  if(view==='study'){ if(!queue.length && state.cards.length) buildQueue(); else renderStudy(); }
+  if(view==='add' && typeof clearForm==='function') clearForm();
+  if(view==='study'){
+    if(document.activeElement) document.activeElement.blur();
+    if(typeof maybeRebuildQueue==='function') maybeRebuildQueue();
+    else if(!queue.length && state.cards.length) buildQueue(); else renderStudy();
+  }
   if(view==='import'){ renderExportDeckPicker(); renderImportDestSelect(); }
   if(state.settings.view!==view){ state.settings.view=view; save(); }
 }
@@ -377,6 +382,14 @@ function logReview(grade){
 }
 
 // ---------- Scheduling (SM-2 style) ----------
+// Study day starts at 04:00 local: subtract 4 hours from now to find
+// which study day it is, add the interval, and set the due time to 04:00.
+function dueAfter(now, days){
+  const d=new Date(now-4*60*60*1000);
+  d.setHours(4,0,0,0);
+  d.setDate(d.getDate()+days);
+  return d.getTime();
+}
 function nextInterval(c,grade){
   if(grade==='again') return 1;
   if(c.state.reps===0){
@@ -394,12 +407,20 @@ function nextInterval(c,grade){
 }
 function gradeCard(c,grade){
   const wasNew=isNew(c);
-  const s=c.state; const iv=nextInterval(c,grade);
-  if(grade==='again'){ s.reps=0; s.lapses++; s.ease=Math.max(1.3,s.ease-0.2); }
+  const s=c.state; const iv=nextInterval(c,grade); const now=Date.now();
+  if(grade==='again'){
+    // Reviewed card: count a lapse and lower ease. New card: set lapses
+    // to 1 and leave ease alone. Already failed (reps 0, lapses > 0):
+    // leave both alone. Either way, stay due until remembered.
+    if(s.reps>0){ s.lapses++; s.ease=Math.max(1.3,s.ease-0.2); }
+    else if(wasNew){ s.lapses=1; }
+    s.reps=0; s.interval=1; s.due=now;
+  }
   else if(grade==='hard'){ s.reps++; s.ease=Math.max(1.3,s.ease-0.15); }
   else if(grade==='good'){ s.reps++; }
   else if(grade==='easy'){ s.reps++; s.ease=Math.min(3.0,s.ease+0.1); }
-  s.interval=iv; s.lastReview=Date.now(); s.due=Date.now()+iv*24*60*60*1000;
+  if(grade!=='again'){ s.interval=iv; s.due=dueAfter(now,iv); }
+  s.lastReview=now;
   logReview(grade);
   if(wasNew){
     const e=state.log.find(x=>x.date===todayStr());

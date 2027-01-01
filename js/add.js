@@ -18,6 +18,6 @@ document.getElementById('cardForm').addEventListener('submit',e=>{
   const id=document.getElementById('editingId').value;
   if(id){ const c=state.cards.find(x=>x.id===id); if(c) Object.assign(c,data); }
   else state.cards.push({id:uid(), createdAt:Date.now(), ...data, state:{reps:0,ease:2.5,interval:0,due:Date.now(),lastReview:null,lapses:0}});
-  save(); clearForm(); buildQueue(); document.getElementById('formMsg').textContent='Saved. The card is in your queue.'; renderBrowse();
+  save(); clearForm(); buildQueue(); document.getElementById('formMsg').textContent='Saved.'; renderBrowse();
 });
 
