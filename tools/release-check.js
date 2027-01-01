@@ -117,8 +117,10 @@ for (const f of inventory.filter(f => f.endsWith('.js'))) {
 }
 
 // --- Tests ----------------------------------------------------------------
-const testRun = spawnSync('npm', ['test'], { cwd: root, encoding: 'utf8' });
-if (testRun.status !== 0) fail('npm test failed:\n' + (testRun.stdout + testRun.stderr).trim().split('\n').slice(-10).join('\n'));
+// Run the test file directly with node: spawning bare 'npm' fails on
+// Windows (npm is npm.cmd there).
+const testRun = spawnSync(process.execPath, ['tests/run.js'], { cwd: root, encoding: 'utf8' });
+if (testRun.status !== 0) fail('npm test failed:\n' + String(testRun.stdout || '') + String(testRun.stderr || ''));
 else pass('npm test passed');
 
 // --- Forbidden patterns in shipped code -----------------------------------
