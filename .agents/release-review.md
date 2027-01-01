@@ -1,7 +1,7 @@
-# Release review — v1.0.3
+# Release review — v0.0.4
 
-Version: v1.0.3
-Commit: 1e8a1cd9527df0c8f0784ba8822eee7e90a2d96c
+Version: v0.0.4
+Commit: b4d854dc18edecfdb36f4a62b18bbac2c2111702
 Reviewer: Floris
 Date: 2027-01-01
 
@@ -31,15 +31,13 @@ reading it. Fix bugs found before signing; record them under
 - [x] tools/release-check.js
 
 ## Bugs found
-- Secondary-save fallback was written but never read back — `loadSecondaryState()` now reads it.
-- Malformed-but-parseable saved data reseeded over progress and crashed renderers — `sanitizeLoadedState`/`acceptParsed` now repair it.
-- `SEED_DECKS` was aliased, not copied — seed state now copies deck objects.
-- Backup preview accepted files `restoreBackup` would reject — preview now uses `validateBackup`.
-- Stats “Most due” sort mutated the due-sorted rows — now sorts a copy.
-- Add/Edit reported “Saved.” for a stale edit and fell back to an archived deck — now reports the failure and skips archived decks.
-All fixed in commit 91bf348 (release gate + review findings).
+- None in the files changed since v1.0.3 (`index.html`, `js/core.js`,
+  `js/docs-init.js`, `js/study.js`, `tests/run.js`, `README.md`): the
+  shuffle / practice-restart / Continue / Go-back / Pronounce changes
+  were reviewed against the diff and their tests. Files unchanged
+  since v1.0.3 carry forward the v1.0.3 full-code review.
 
 ## Checks
 - [x] npm test passes
-- [x] Release gate (syntax, ids, script order, version) passes
-- [x] Saved-data handling backward-compatible — sanitisation tests added in tests/run.js; no stored-format change in 1.0.3
+- [x] UI exercised in a real browser (per the per-feature verifications recorded in .agents/tasks.md for the five commits since v1.0.3)
+- [x] Saved-data changes are backward-compatible — new pronunciation settings default via `normalizeSettings` for old saves, covered by tests in tests/run.js
