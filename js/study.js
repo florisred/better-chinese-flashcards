@@ -18,19 +18,38 @@ function shuffleQueue(items, rng=Math.random){
   }
   return out;
 }
-function buildQueue(){
-  const now=Date.now();
+function studyPool(){
   // Archived decks never enter the queue, whatever the selection says.
   let pool=state.cards.filter(c=>{ const d=state.decks.find(x=>x.id===c.deckId); return d && !d.archived; });
   const sel=selectedDeckIds();
   if(sel!=='all') pool=pool.filter(c=>sel.includes(c.deckId));
-  // Due reviewed cards and brand-new cards (reps === 0, capped by new-per-day)
-  // are mixed together and shuffled, so the same set never appears in the
-  // same 1, 2, 3… order from one session to the next.
+  return pool;
+}
+// Cards a "continue" session could still draw: due reviewed cards plus
+// brand-new cards not yet introduced. Used to decide whether to offer
+// Continue on the Done screen.
+function extraCardCount(){
+  const now=Date.now();
+  return studyPool().filter(c=>isNew(c) || c.state.due<=now).length;
+}
+// How many new cards a queue draws: the daily cap for the first lesson,
+// or a fresh batch of newPerDay for a continue session.
+function newBatchSize(newPerDay, introducedToday, extra){
+  return extra ? newPerDay : remainingNewCards(newPerDay, introducedToday);
+}
+function buildQueue(extra=false){
+  const now=Date.now();
+  const pool=studyPool();
+  // Due reviewed cards and brand-new cards (reps === 0, capped by new-per-day
+  // for the first lesson of the day) are mixed together and shuffled, so
+  // the same set never appears in the same 1, 2, 3… order from one session
+  // to the next. A continue session (extra=true) ignores the daily cap and
+  // draws the next batch of up to newPerDay new cards, so the user can
+  // keep learning past the daily lesson; grades then count normally.
   const due=pool.filter(c=>!isNew(c) && c.state.due<=now);
   const todayEntry=state.log.find(x=>x.date===todayStr());
   const introducedToday=todayEntry ? (todayEntry.introduced||0) : 0;
-  const remaining=remainingNewCards(state.settings.newPerDay, introducedToday);
+  const remaining=newBatchSize(state.settings.newPerDay, introducedToday, extra);
   const news=pool.filter(c=>isNew(c)).sort((a,b)=>a.createdAt-b.createdAt).slice(0,remaining);
   // Record an in-progress session before discarding it (rate() already records
   // a completed queue, so only partial sessions need this).
@@ -76,11 +95,22 @@ function restartSession(){
   currentCard=queue[0]||null;
   renderStudyDeckSummary(); renderStudy();
 }
-// Rebuild only when the session is finished or the date has changed;
-// an unfinished session on the same date is left untouched.
+// Continue after the daily lesson: a fresh, real session (not a practice
+// repeat) that ignores the new-per-day cap and draws the next batch of
+// new cards plus any due cards. Grades schedule and log normally, and
+// the finished daily lesson was already recorded by rate(), so this
+// must not re-record it (buildQueue only records partial sessions).
+function continueSession(){
+  buildQueue(true);
+  if(document.activeElement) document.activeElement.blur();
+}
+// Rebuild only when the date has changed; an unfinished session on the
+// same date is left untouched, and a finished same-day session keeps
+// its Done screen (with Restart / Continue) instead of being rebuilt
+// into an empty queue.
 function maybeRebuildQueue(){
   if(!queue.length){ if(state.cards.length) buildQueue(); else renderStudy(); return; }
-  if(qIndex>=queue.length || queueDate!==todayStr()) buildQueue();
+  if(queueDate!==todayStr()) buildQueue();
   else renderStudy();
 }
 window.addEventListener('focus',()=>{
@@ -117,7 +147,9 @@ function renderStudy(){
   const area=document.getElementById('studyArea');
   const fill=document.getElementById('progressFill');
   if(!queue.length || qIndex>=queue.length){
-    area.innerHTML=`<div class="flash"><div class="big">Done for now</div><p class="muted">${state.session.total?`Reviewed ${state.session.done} of ${state.session.total}.`:'No cards due.'}</p><button class="flipbtn" data-action="rebuild">Restart session</button></div>`;
+    const extra=extraCardCount();
+    const continueNote=extra>0?`<button class="flipbtn" data-action="continue">Continue with more cards</button><p class="muted small">Next batch: up to ${state.settings.newPerDay} new cards${extra>state.settings.newPerDay?` (${extra} still available)`:''}. Grades count normally, past the daily lesson.</p>`:'';
+    area.innerHTML=`<div class="flash"><div class="big">Done for now</div><p class="muted">${state.session.total?`Reviewed ${state.session.done} of ${state.session.total}.`:'No cards due.'}</p><button class="flipbtn" data-action="rebuild">Restart session</button>${continueNote}</div>`;
     fill.style.width='100%'; return;
   }
   currentCard=queue[qIndex]; const c=currentCard;
@@ -282,6 +314,7 @@ document.addEventListener('click',e=>{
   const btn=e.target.closest('[data-action]'); if(!btn) return;
   const a=btn.dataset.action;
   if(a==='rebuild') restartSession();
+  else if(a==='continue') continueSession();
   else if(a==='choose-decks') showView('decks');
   else if(a==='advance') advanceStage();
   else if(a==='rate') rate(btn.dataset.grade);
