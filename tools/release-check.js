@@ -37,7 +37,7 @@ function expandPatterns(patterns) {
         for (const e of fs.readdirSync(d, { withFileTypes: true })) {
           const full = path.join(d, e.name);
           if (e.isDirectory()) walk(full);
-          else if (/\.(js|css|html|png)$/.test(e.name)) files.add(path.relative(root, full));
+          else if (/\.(js|css|html|png)$/.test(e.name)) files.add(path.relative(root, full).replace(/\\/g, '/'));
         }
       };
       if (exists(p.slice(0, -5))) walk(dir);
