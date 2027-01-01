@@ -114,6 +114,46 @@ function renderImportPreview(format,list,decksMeta,msgEl){
 }
 function isSafeId(v){ return typeof v==='string' && /^[A-Za-z0-9_-]+$/.test(v); }
 function validImportedState(s){ return s && typeof s==='object' && Number.isFinite(s.reps) && Number.isFinite(s.ease) && Number.isFinite(s.interval) && Number.isFinite(s.due) && Number.isFinite(s.lapses); }
+function importFormatMatches(requested, pending){
+  if(requested==='json') return pending==='json' || pending==='backup';
+  return requested===pending;
+}
+function validateBackup(data){
+  if(!data || typeof data!=='object' || Array.isArray(data)) return null;
+  if(data.format!=='backup') return null;
+  if(!Array.isArray(data.decks) || !Array.isArray(data.cards)) return null;
+  if(!data.settings || typeof data.settings!=='object' || Array.isArray(data.settings)) return null;
+  if(!Array.isArray(data.log) || !Array.isArray(data.sessions)) return null;
+  const decks=[]; const seenDeckIds=new Set();
+  for(const d of data.decks){
+    if(!d || typeof d!=='object' || !isSafeId(d.id) || seenDeckIds.has(d.id) || typeof d.name!=='string' || !d.name.trim()) return null;
+    seenDeckIds.add(d.id); decks.push({...d});
+  }
+  const deckIds=new Set(decks.map(d=>d.id));
+  const cards=[]; const seenCardIds=new Set(); let skipped=0;
+  for(const c of data.cards){
+    if(!c || typeof c!=='object' || !isSafeId(c.id) || seenCardIds.has(c.id) || !validImportedState(c.state)
+      || typeof c.simplified!=='string' || !c.simplified.trim() || typeof c.meaning!=='string' || !c.meaning.trim()
+      || !deckIds.has(c.deckId)){ skipped++; continue; }
+    seenCardIds.add(c.id);
+    cards.push({...c, hsk:parseInt(c.hsk)||null, tags:Array.isArray(c.tags)?c.tags.slice():[]});
+  }
+  const isDate=v=>typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v+'T00:00:00'));
+  const isNum=v=>typeof v==='number' && Number.isFinite(v);
+  const log=data.log.filter(e=>e && typeof e==='object' && isDate(e.date) && isNum(e.reviews) && isNum(e.correct)
+    && ['again','hard','good','easy','introduced'].every(k=>!(k in e) || isNum(e[k]))).map(e=>({...e}));
+  const sessions=data.sessions.filter(e=>e && typeof e==='object' && isDate(e.date) && isNum(e.done) && isNum(e.total) && isNum(e.correct)).map(e=>({...e}));
+  const session=data.session && typeof data.session==='object' && isNum(data.session.done) && isNum(data.session.total) && isNum(data.session.correct)
+    ? {done:data.session.done,total:data.session.total,correct:data.session.correct} : {done:0,total:0,correct:0};
+  return {decks, cards, settings:{...data.settings}, log, sessions, session, skipped};
+}
+let lastBackupSkipped=0;
+function clearPendingImport(format){
+  const relevant=format==='json' ? ['json','backup'] : [format];
+  if(pendingImport && relevant.includes(pendingImport.format)) pendingImport=null;
+  const previewEl=document.getElementById(format+'Preview');
+  if(previewEl) previewEl.innerHTML='';
+}
 function importCards(list,msgEl,opts,decksMeta){
   opts=opts||getImportOptions();
   let added=0, updated=0, skipped=0;
@@ -177,14 +217,21 @@ function importCards(list,msgEl,opts,decksMeta){
 }
 function importSelected(format){
   const msgEl=document.getElementById(format+'Msg');
-  if(!pendingImport || pendingImport.format!==format){ msgEl.textContent='Preview first, then import the selected decks.'; return; }
-  if(pendingImport.format==='backup'){ if(!confirm('Restore this full backup? Current decks, cards, settings and history will be replaced.')) return; restoreBackup(pendingImport.backup); msgEl.textContent='Full backup restored.'; pendingImport=null; return; }
+  if(!pendingImport || !importFormatMatches(format,pendingImport.format)){ msgEl.textContent='Preview first, then import the selected decks.'; return; }
+  if(pendingImport.format==='backup'){
+    if(!confirm('Restore this full backup? Current decks, cards, settings and history will be replaced.')) return;
+    if(!restoreBackup(pendingImport.backup)){ msgEl.textContent='This file is not a valid backup.'; return; }
+    msgEl.textContent=lastBackupSkipped ? `Full backup restored. ${lastBackupSkipped} card(s) left out.` : 'Full backup restored.';
+    clearPendingImport('json'); return;
+  }
   const sel=[...document.getElementById(format+'Preview').querySelectorAll('[data-import-group]:checked')].map(x=>x.dataset.importGroup);
   if(!sel.length){ msgEl.textContent='Select at least one deck in the preview.'; return; }
   const list=pendingImport.list.filter(raw=>sel.includes(importGroupKey(raw,pendingImport.decksMeta)));
   importCards(list,msgEl,getImportOptions(),pendingImport.decksMeta);
+  clearPendingImport(format);
 }
 document.getElementById('previewJson').addEventListener('click',()=>{
+  clearPendingImport('json');
   try{ const data=JSON.parse(document.getElementById('jsonInput').value);
     if(data && data.format==='backup' && Array.isArray(data.cards) && Array.isArray(data.decks) && data.settings){
       pendingImport={format:'backup',list:data.cards,decksMeta:data.decks,backup:data};
@@ -200,15 +247,18 @@ document.getElementById('previewJson').addEventListener('click',()=>{
   }catch(e){ document.getElementById('jsonMsg').textContent='Invalid JSON: '+e.message; }
 });
 function restoreBackup(data){
-  if(!isValidState({decks:data.decks,cards:data.cards,settings:data.settings,log:Array.isArray(data.log)?data.log:[],sessions:[]})) return;
-  state.decks=data.decks.filter(d=>isSafeId(d.id));
-  normalizeDeckDueDates(state.decks);
-  state.cards=data.cards.filter(c=>isSafeId(c.id) && validImportedState(c.state)).map(c=>({...c, hsk:parseInt(c.hsk)||null}));
-  state.settings=normalizeSettings({...state.settings, ...data.settings});
-  state.log=Array.isArray(data.log)?data.log:[];
-  state.sessions=Array.isArray(data.sessions)?data.sessions:[];
-  state.session=data.session||{done:0,total:0,correct:0};
+  const validated=validateBackup(data);
+  if(!validated){ lastBackupSkipped=0; return false; }
+  lastBackupSkipped=validated.skipped;
+  state.decks=validated.decks;
+  state.cards=validated.cards;
+  state.log=validated.log;
+  state.sessions=validated.sessions;
+  state.session=validated.session;
+  state.settings={...state.settings, ...validated.settings};
+  normalizeSettings(state);
   save(); fillDeckSelects(); renderExportDeckPicker(); renderImportDestSelect(); syncSideControls(); document.body.classList.toggle('dark',state.settings.theme==='dark'); buildQueue(); renderBrowse(); renderDecks(); renderStats();
+  return true;
 }
 document.getElementById('importJson').addEventListener('click',()=>importSelected('json'));
 function parseCSV(text){
@@ -230,6 +280,7 @@ function parseCSV(text){
   return rows.slice(1).filter(r=>r.some(v=>v.trim())).map(r=>Object.fromEntries(head.map((h,i)=>[h,r[i]||''])));
 }
 document.getElementById('previewCsv').addEventListener('click',()=>{
+  clearPendingImport('csv');
   const txt=document.getElementById('csvInput').value;
   if(!txt.trim()){ document.getElementById('csvMsg').textContent='Paste CSV first.'; return; }
   const list=parseCSV(txt);
@@ -241,9 +292,10 @@ document.getElementById('importCsv').addEventListener('click',()=>importSelected
 [['jsonFile','jsonInput'],['csvFile','csvInput']].forEach(([fileId,inputId])=>{
   document.getElementById(fileId).addEventListener('change',e=>{
     const f=e.target.files[0]; if(!f) return;
-    if(pendingImport && pendingImport.format===fileId.replace('File','').toLowerCase()){ pendingImport=null; document.getElementById(fileId.replace('File','').toLowerCase()+'Preview').innerHTML=''; }
+    clearPendingImport(fileId.replace('File','').toLowerCase());
     const r=new FileReader();
     r.onload=()=>document.getElementById(inputId).value=r.result; r.readAsText(f);
   });
+  document.getElementById(inputId).addEventListener('input',()=>clearPendingImport(fileId.replace('File','').toLowerCase()));
 });
-document.getElementById('xlsxFile').addEventListener('change',()=>{ if(pendingImport?.format==='xlsx'){ pendingImport=null; document.getElementById('xlsxPreview').innerHTML=''; } });
+document.getElementById('xlsxFile').addEventListener('change',()=>clearPendingImport('xlsx'));

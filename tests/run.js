@@ -14,9 +14,9 @@ function extract(name){
 }
 const aliases=(()=>{ for(const src of jsFiles){ const s=src.indexOf('const XLSX_ALIASES='), e=src.indexOf('};',s)+2; if(s>=0) return src.slice(s,e); } throw new Error('missing XLSX_ALIASES'); })();
 const seedFixes=(()=>{ for(const src of jsFiles){ const s=src.indexOf('const SEED_PINYIN_FIXES='), e=src.indexOf('];',s)+2; if(s>=0) return src.slice(s,e); } throw new Error('missing SEED_PINYIN_FIXES'); })();
-const src=[aliases,seedFixes,extract('isNew'),extract('nextInterval'),extract('medianOf'),extract('parseCSV'),extract('isSafeId'),extract('validImportedState'),extract('colLetter'),extract('rowsToCards'),extract('parseDeckDueDate'),extract('deckDueInfo'),extract('fixSeedPinyin'),extract('remainingNewCards'),extract('xmlEscape'),extract('crc32'),extract('zipStore'),extract('xlsxCell'),extract('buildXLSX')].join('\n');
-const factory=new Function(src+'; return {isNew,nextInterval,medianOf,parseCSV,isSafeId,validImportedState,colLetter,rowsToCards,parseDeckDueDate,deckDueInfo,fixSeedPinyin,remainingNewCards,buildXLSX};');
-const {isNew,nextInterval,medianOf,parseCSV,isSafeId,validImportedState,colLetter,rowsToCards,parseDeckDueDate,deckDueInfo,fixSeedPinyin,remainingNewCards,buildXLSX}=factory();
+const src=[aliases,seedFixes,extract('isNew'),extract('nextInterval'),extract('medianOf'),extract('parseCSV'),extract('isSafeId'),extract('validImportedState'),extract('importFormatMatches'),extract('validateBackup'),extract('colLetter'),extract('rowsToCards'),extract('parseDeckDueDate'),extract('deckDueInfo'),extract('fixSeedPinyin'),extract('remainingNewCards'),extract('xmlEscape'),extract('crc32'),extract('zipStore'),extract('xlsxCell'),extract('buildXLSX')].join('\n');
+const factory=new Function(src+'; return {isNew,nextInterval,medianOf,parseCSV,isSafeId,validImportedState,importFormatMatches,validateBackup,colLetter,rowsToCards,parseDeckDueDate,deckDueInfo,fixSeedPinyin,remainingNewCards,buildXLSX};');
+const {isNew,nextInterval,medianOf,parseCSV,isSafeId,validImportedState,importFormatMatches,validateBackup,colLetter,rowsToCards,parseDeckDueDate,deckDueInfo,fixSeedPinyin,remainingNewCards,buildXLSX}=factory();
 let fails=0;
 function check(name,cond){ if(!cond){ fails++; console.error('FAIL',name); } else console.log('ok',name); }
 check('isNew never studied', isNew({state:{reps:0,lapses:0}}));
@@ -59,7 +59,18 @@ const todayKey=(()=>{const d=new Date(); return d.getFullYear()+'-'+String(d.get
 check('due today', deckDueInfo({dueDate:todayKey})?.text.includes('(today)'));
 check('due no date', deckDueInfo({})===null && deckDueInfo({dueDate:'bogus'})===null);
 check('seed pinyin fixed on exact old entry', (()=>{ const s={cards:[{simplified:'电脑',pinyin:'diǎnǎo'}]}; fixSeedPinyin(s); return s.cards[0].pinyin==='diànnǎo'; })());
-check('seed pinyin untouched when user edited', (()=>{ const s={cards:[{simplified:'电脑',pinyin:'diànǎo'},{simplified:'牛奶',pinyin:'niǔnǎi'}]}; fixSeedPinyin(s); return s.cards[0].pinyin==='diànǎo' && s.cards[1].pinyin==='niǔnǎi'; })());
+check('seed pinyin untouched when user edited', (()=>{ const s={cards:[{simplified:'电脑',pinyin:'diànnǎo'},{simplified:'牛奶',pinyin:'niǔnǎi'}]}; fixSeedPinyin(s); return s.cards[0].pinyin==='diànnǎo' && s.cards[1].pinyin==='niǔnǎi'; })());
+check('json import accepts backup', importFormatMatches('json','backup') && importFormatMatches('json','json') && !importFormatMatches('json','csv') && !importFormatMatches('csv','backup') && importFormatMatches('csv','csv'));
+const validBackup={format:'backup',version:1,decks:[{id:'d1',name:'HSK 1'}],cards:[{id:'c1',deckId:'d1',simplified:'你好',traditional:'你好',pinyin:'nǐ hǎo',meaning:'hello',hsk:1,state:{reps:0,ease:2.5,interval:0,due:1,lapses:0}}],settings:{theme:'light'},log:[{date:'2026-01-01',reviews:1,correct:1}],sessions:[{date:'2026-01-01',done:1,total:1,correct:1}],session:{done:0,total:0,correct:0}};
+const validResult=validateBackup(validBackup);
+check('valid backup validates', validResult && validResult.decks.length===1 && validResult.cards.length===1 && validResult.skipped===0);
+check('valid backup missing tags becomes empty list', validResult.cards[0].tags.length===0);
+check('valid backup keeps log and sessions', validResult.log.length===1 && validResult.sessions.length===1 && validResult.session.done===0);
+check('damaged backup rejected', validateBackup({...validBackup,decks:[{id:'bad id',name:'HSK 1'}]})===null && validateBackup({...validBackup,format:'json'})===null && validateBackup({...validBackup,decks:[{id:'d1',name:42}]})===null);
+const skippedResult=validateBackup({...validBackup,cards:[validBackup.cards[0],{id:'bad id',deckId:'d1',simplified:'x',meaning:'y',state:{reps:0,ease:2.5,interval:0,due:1,lapses:0}}]});
+check('bad card left out, not whole backup rejected', skippedResult && skippedResult.cards.length===1 && skippedResult.skipped===1);
+const filteredResult=validateBackup({...validBackup,log:[{date:'2026-01-01',reviews:1,correct:1},{date:'15/01/2026',reviews:1,correct:1},{date:'2026-01-02',reviews:'x',correct:1}],sessions:[{date:'2026-01-01',done:1,total:1,correct:1},{date:'bad',done:1,total:1,correct:1}]});
+check('log and sessions keep only dated numeric entries', filteredResult && filteredResult.log.length===1 && filteredResult.sessions.length===1);
 // Store IPC handlers: load the real main.js with a fake 'electron' module.
 // The fake event accepts only the FIRST returnValue assignment, like Electron.
 {
