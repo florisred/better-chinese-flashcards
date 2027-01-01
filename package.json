@@ -12,7 +12,9 @@
     "build:mac": "electron-builder --mac --x64 --arm64 --publish never",
     "build:win": "electron-builder --win --publish never",
     "build:all": "electron-builder --mac --linux --win --publish never",
-    "dist": "electron-builder --publish never"
+    "dist": "electron-builder --publish never",
+    "release:check": "node tools/release-check.js",
+    "release:template": "node tools/release-check.js --template"
   },
   "devDependencies": {
     "electron": "^32.0.0",

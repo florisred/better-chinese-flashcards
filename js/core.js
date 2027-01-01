@@ -195,7 +195,7 @@ const SEED_CARDS=[
 function seedState(){
   const now=Date.now();
   return {
-    version:1, decks:SEED_DECKS,
+    version:1, decks:SEED_DECKS.map(d=>({...d})),
     cards:SEED_CARDS.map(([deck,simp,trad,py,meaning,hsk,exZh,exEn],i)=>({
       id:uid()+i, deckId:deck, simplified:simp, traditional:trad, pinyin:py, meaning, hsk:hsk?parseInt(hsk):null,
       tags:[], exampleZh:exZh, exampleEn:exEn, notes:'', createdAt:now,
@@ -214,7 +214,7 @@ function normalizeSettings(s){
   if(!st.frontExtra && st.showPinyinFront && st.showMeaningFront){ st.frontField='pinyin'; st.frontExtra='english'; }
   else if(!st.frontExtra) st.frontExtra=st.showPinyinFront?'pinyin':(st.showMeaningFront?'english':'none');
   st.backExtra=st.backExtra||'pinyin';
-  st.newPerDay=st.newPerDay||20; st.theme=st.theme||'light';
+  st.newPerDay=Number.isFinite(+st.newPerDay)&&+st.newPerDay>=1?Math.floor(+st.newPerDay):20; st.theme=st.theme||'light';
   // Legacy states could store an extra equal to its own main; coerce to none
   // so the duplicate can never be carried forward (the UI now disables it).
   if(st.frontExtra===st.frontField) st.frontExtra='none';
@@ -231,7 +231,7 @@ function normalizeSettings(s){
   // Keep an explicit empty array: it means "no decks selected", not "all".
   st.selectedDecks=Array.isArray(st.selectedDecks)?st.selectedDecks:[st.selectedDeck||'all'];
   st.selectedDeck=st.selectedDecks.includes('all')?'all':(st.selectedDecks[0]||'all');
-  st.statsRange=Number.isFinite(+st.statsRange)?+st.statsRange:14;
+  st.statsRange=Number.isFinite(+st.statsRange)&&+st.statsRange>=1?Math.floor(+st.statsRange):14;
   st.statsScope=st.statsScope||'all';
   if(!Array.isArray(st.statsPanels)) st.statsPanels=null; // null = show every panel
   s.sessions=Array.isArray(s.sessions)?s.sessions:[];
@@ -265,25 +265,72 @@ function fixSeedPinyin(s){
   return s;
 }
 function isValidState(s){ return s && Array.isArray(s.decks) && Array.isArray(s.cards) && s.settings && typeof s.settings==='object' && Array.isArray(s.log) && s.cards.every(c=>c && typeof c.id==='string' && c.state && typeof c.state==='object'); }
+// Repair malformed-but-parseable saved data instead of reseeding over it:
+// every render/sort path assumes string text fields, array tags, and finite
+// numeric state values, so coerce all of them here.
+function sanitizeLoadedState(s){
+  if(!s || typeof s!=='object') return s;
+  s.decks=(Array.isArray(s.decks)?s.decks:[]).filter(d=>d && typeof d==='object').map((d,i)=>({
+    ...d, id:typeof d.id==='string' && d.id ? d.id : 'deck-'+(i+1),
+    name:typeof d.name==='string' && d.name.trim() ? d.name : 'Unnamed deck',
+    desc:typeof d.desc==='string' ? d.desc : '', archived:!!d.archived }));
+  s.cards=(Array.isArray(s.cards)?s.cards:[]).filter(c=>c && typeof c==='object' && typeof c.id==='string' && c.state && typeof c.state==='object').map(c=>{
+    const text=k=>typeof c[k]==='string' ? c[k] : '';
+    const st=c.state;
+    return { ...c, deckId:typeof c.deckId==='string' ? c.deckId : '',
+      simplified:text('simplified'), traditional:text('traditional'), pinyin:text('pinyin'), meaning:text('meaning'),
+      hsk:parseInt(c.hsk)||null,
+      tags:Array.isArray(c.tags) ? c.tags.filter(t=>typeof t==='string').map(t=>t.trim()).filter(Boolean)
+        : typeof c.tags==='string' ? c.tags.split(',').map(t=>t.trim()).filter(Boolean) : [],
+      exampleZh:text('exampleZh')||text('example_zh'), exampleEn:text('exampleEn')||text('example_en'),
+      example_zh:text('example_zh')||text('exampleZh'), example_en:text('example_en')||text('exampleEn'),
+      notes:text('notes'), createdAt:Number.isFinite(c.createdAt) ? c.createdAt : Date.now(),
+      state:{ reps:Number.isFinite(st.reps)&&st.reps>=0 ? st.reps : 0,
+        ease:Number.isFinite(st.ease)&&st.ease>0 ? st.ease : 2.5,
+        interval:Number.isFinite(st.interval)&&st.interval>=0 ? st.interval : 0,
+        due:Number.isFinite(st.due) ? st.due : Date.now(),
+        lastReview:Number.isFinite(st.lastReview) ? st.lastReview : null,
+        lapses:Number.isFinite(st.lapses)&&st.lapses>=0 ? st.lapses : 0 } };
+  });
+  s.log=Array.isArray(s.log) ? s.log : [];
+  s.sessions=Array.isArray(s.sessions) ? s.sessions : [];
+  s.session=s.session && typeof s.session==='object'
+    ? { done:Number.isFinite(s.session.done)?s.session.done:0, total:Number.isFinite(s.session.total)?s.session.total:0, correct:Number.isFinite(s.session.correct)?s.session.correct:0 }
+    : { done:0, total:0, correct:0 };
+  return s;
+}
+function acceptParsed(parsed){
+  if(!isValidState(parsed)) return null;
+  return normalizeSettings(sanitizeLoadedState(fixSeedPinyin(parsed)));
+}
+// The secondary key is written by save() when the primary store fails. Read
+// it back (after the primary/legacy keys) so a failed save is not lost on
+// restart.
+function loadSecondaryState(){
+  try{ const raw=localStorage.getItem(LS_KEY+'-secondary'); if(!raw) return null; return acceptParsed(JSON.parse(raw)); }
+  catch(e){ console.error('Secondary localStorage state unreadable:', e); return null; }
+}
 function load(){
   // Electron: file-backed store via the preload bridge (window.store).
   // Synchronous, so the existing load-at-startup flow is unchanged.
   if(typeof window!=='undefined' && window.store && window.store.load){
     let raw=null; try{ raw=window.store.load(); }catch(e){ console.error('window.store.load failed:', e); }
     if(typeof raw==='string' && raw){
-      try{ const parsed=JSON.parse(raw); if(isValidState(parsed)) return normalizeSettings(fixSeedPinyin(parsed)); loadWarning=true; }catch(e){ console.error('Failed to parse stored state:', e); loadWarning=true; }
+      try{ const s=acceptParsed(JSON.parse(raw)); if(s) return s; loadWarning=true; }catch(e){ console.error('Failed to parse stored state:', e); loadWarning=true; }
       // Preserve the corrupt payload before reseeding — never silently overwrite it.
       try{ window.store.backupCorrupt(raw); }catch(e){ console.error('window.store.backupCorrupt failed:', e); }
     } else {
       // No file yet: one-time migration from the legacy localStorage key.
-      try{ const legacy=localStorage.getItem(LS_KEY); if(legacy){ const parsed=JSON.parse(legacy); if(isValidState(parsed)){ const s=normalizeSettings(fixSeedPinyin(parsed)); try{ window.store.save(JSON.stringify(s)); }catch(e){ console.error('window.store.save failed during legacy migration:', e); } return s; } } }catch(e){ console.error('Legacy localStorage migration failed:', e); }
+      try{ const legacy=localStorage.getItem(LS_KEY); if(legacy){ const s=acceptParsed(JSON.parse(legacy)); if(s){ try{ window.store.save(JSON.stringify(s)); }catch(e){ console.error('window.store.save failed during legacy migration:', e); } return s; } } }catch(e){ console.error('Legacy localStorage migration failed:', e); }
+      const secondary=loadSecondaryState(); if(secondary){ try{ window.store.save(JSON.stringify(secondary)); }catch(e){ console.error('window.store.save failed for secondary state:', e); } return secondary; }
     }
     const s=seedState(); try{ window.store.save(JSON.stringify(s)); }catch(e){ console.error('window.store.save failed for seed state:', e); } return s;
   }
   // Plain-browser fallback (opening index.html directly): localStorage.
   let raw=null; try{ raw=localStorage.getItem(LS_KEY); }catch(e){ console.error('localStorage.getItem failed:', e); }
-  if(raw){ try{ const parsed=JSON.parse(raw); if(isValidState(parsed)) return normalizeSettings(fixSeedPinyin(parsed)); loadWarning=true; }catch(e){ console.error('Failed to parse stored localStorage state:', e); loadWarning=true; }
+  if(raw){ try{ const s=acceptParsed(JSON.parse(raw)); if(s) return s; loadWarning=true; }catch(e){ console.error('Failed to parse stored localStorage state:', e); loadWarning=true; }
     try{ localStorage.setItem(LS_KEY+'-backup',raw); }catch(e){ console.error('localStorage backup of corrupt state failed:', e); } }
+  const secondary=loadSecondaryState(); if(secondary){ try{ localStorage.setItem(LS_KEY,JSON.stringify(secondary)); }catch(e){ console.error('localStorage restore of secondary state failed:', e); } return secondary; }
   const s=seedState(); try{ localStorage.setItem(LS_KEY,JSON.stringify(s)); }catch(e){ console.error('localStorage.setItem failed for seed state:', e); } return s; }
 let state=load();
 function save(){

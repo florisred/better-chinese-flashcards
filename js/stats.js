@@ -185,7 +185,7 @@ const STAT_PANELS=[
        lapses:cs.reduce((a,c)=>a+c.state.lapses,0),
        last:cs.filter(c=>c.state.lastReview).sort((a,b)=>b.state.lastReview-a.state.lastReview)[0]?.state.lastReview||null};
    }).sort((a,b)=>b.due-a.due);
-   const largest=rows.sort((a,b)=>b.cs.length-a.cs.length)[0];
+   const largest=[...rows].sort((a,b)=>b.cs.length-a.cs.length)[0]; // copy: rows must stay sorted by due for rows[0]
    const best=rows.filter(r=>r.cs.length>=5).sort((a,b)=>(b.mast/b.cs.length)-(a.mast/a.cs.length))[0];
    return `<div class="table-scroll"><table class="stat-table"><thead><tr><th>Deck</th><th>Cards</th><th>Due</th><th>Overdue</th><th>New</th><th>Mastered</th><th>Avg ease</th><th>Avg reps</th><th>Lapses</th><th>Deck due date</th><th>Last review</th></tr></thead>
    <tbody>${rows.map(r=>`<tr><td><b>${escHtml(r.deck.name)}</b>${r.deck.archived?' <span class="badge">archived</span>':''}</td><td>${r.cs.length}</td><td>${r.due}</td><td>${r.overdue}</td><td>${r.nw}</td><td>${pct(r.mast,r.cs.length)} (${r.mast})</td><td>${r.rev.length?r.rev.map(c=>c.state.ease).reduce((a,b)=>a+b,0)/r.rev.length:'—'}</td><td>${r.cs.length?avgOf(r.cs.map(c=>c.state.reps)).toFixed(1):'—'}</td><td>${r.lapses}</td><td>${escHtml(deckDueInfo(r.deck)?.text||'—')}</td><td>${r.last?fmtDue(r.last):'—'}</td></tr>`).join('')}</tbody></table></div>
@@ -335,7 +335,7 @@ function renderStats(){
   }
   const logByDate=new Map(state.log.map(e=>[e.date,e]));
   const scopeEl=document.getElementById('statsScope');
-  const opts=[`<option value="all"${scope==='all'?' selected':''}>All decks</option>`].concat(state.decks.map(deck=>`<option value="${deck.id}"${scope===deck.id?' selected':''}>${escHtml(deck.name)}${deck.archived?' (archived)':''}</option>`));
+  const opts=[`<option value="all"${scope==='all'?' selected':''}>All decks</option>`].concat(state.decks.map(deck=>`<option value="${escHtml(deck.id)}"${scope===deck.id?' selected':''}>${escHtml(deck.name)}${deck.archived?' (archived)':''}</option>`));
   if(scopeEl.innerHTML!==opts.join('')) scopeEl.innerHTML=opts.join('');
   const rangeEl=document.getElementById('statsRange');
   if(rangeEl.value!==String(range)) rangeEl.value=String(range);

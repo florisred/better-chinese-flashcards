@@ -7,7 +7,7 @@ document.getElementById('cardForm').addEventListener('submit',e=>{
   e.preventDefault();
   const simp=document.getElementById('fSimp').value.trim(); const meaning=document.getElementById('fMeaning').value.trim();
   if(!simp||!meaning){ document.getElementById('formMsg').textContent='Simplified characters and meaning are required.'; return; }
-  const deckId=document.getElementById('fDeck').value||state.decks[0]?.id;
+  const deckId=document.getElementById('fDeck').value||state.decks.find(d=>!d.archived)?.id;
   if(!deckId){ document.getElementById('formMsg').textContent='Create a deck first, then add a card.'; return; }
   const data={deckId, simplified:simp,
     traditional:document.getElementById('fTrad').value.trim()||simp, pinyin:document.getElementById('fPinyin').value.trim(),
@@ -16,7 +16,11 @@ document.getElementById('cardForm').addEventListener('submit',e=>{
     exampleZh:document.getElementById('fExZh').value.trim(), exampleEn:document.getElementById('fExEn').value.trim(),
     notes:document.getElementById('fNotes').value.trim()};
   const id=document.getElementById('editingId').value;
-  if(id){ const c=state.cards.find(x=>x.id===id); if(c) Object.assign(c,data); }
+  if(id){
+    const c=state.cards.find(x=>x.id===id);
+    if(!c){ document.getElementById('formMsg').textContent='That card no longer exists, so nothing was saved.'; return; }
+    Object.assign(c,data);
+  }
   else state.cards.push({id:uid(), createdAt:Date.now(), ...data, state:{reps:0,ease:2.5,interval:0,due:Date.now(),lastReview:null,lapses:0}});
   save(); clearForm(); buildQueue(); document.getElementById('formMsg').textContent='Saved.'; renderBrowse();
 });

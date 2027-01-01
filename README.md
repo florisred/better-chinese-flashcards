@@ -145,6 +145,19 @@ npm run dist
 
 The workflow in `.github/workflows/build.yml` runs `npm install` and `npm test`, then builds one platform on its own runner and uploads the files in `dist/`.
 
+### Releasing
+
+A release always starts with a full-code bug review. Read every shipped file, fix what you find, then record the review and check it:
+
+```bash
+npm run release:template   # creates .agents/release-review.md with every file unchecked
+# read every file, tick each box, fill in reviewer/date/commit, commit it
+npm run release:check      # syntax, tests, id/order/version checks + attestation
+npm run build:all         # only after release:check passes
+```
+
+Tagging a `v*` version runs the same gate in CI before any build, so a release without a committed, ticked review file fails.
+
 Main folders and files:
 
 - `index.html` contains the page and the tabs.

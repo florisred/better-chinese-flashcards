@@ -10,7 +10,7 @@ function renderExportDeckPicker(){
   const sel=exportDeckSel ?? state.decks.map(d=>d.id);
   el.innerHTML=state.decks.length ? state.decks.map(d=>{
     const n=state.cards.filter(c=>c.deckId===d.id).length;
-    return `<label><input type="checkbox" data-export-deck="${d.id}" style="width:auto" ${sel.includes(d.id)?'checked':''}> ${escHtml(d.name)}${d.archived?' <span class="muted">(archived)</span>':''} <span class="muted small">${n} card(s)</span></label>`;
+    return `<label><input type="checkbox" data-export-deck="${escHtml(d.id)}" style="width:auto" ${sel.includes(d.id)?'checked':''}> ${escHtml(d.name)}${d.archived?' <span class="muted">(archived)</span>':''} <span class="muted small">${n} card(s)</span></label>`;
   }).join('') : '<span class="muted small">No decks yet.</span>';
   el.querySelectorAll('[data-export-deck]').forEach(cb=>cb.addEventListener('change',()=>{
     exportDeckSel=[...el.querySelectorAll('[data-export-deck]:checked')].map(x=>x.dataset.exportDeck);
@@ -326,9 +326,13 @@ function importSelected(format){
 document.getElementById('previewJson').addEventListener('click',()=>{
   clearPendingImport('json');
   try{ const data=JSON.parse(document.getElementById('jsonInput').value);
-    if(data && data.format==='backup' && Array.isArray(data.cards) && Array.isArray(data.decks) && data.settings){
+    if(data && data.format==='backup'){
+      // Preview must use the same validation restoreBackup() will use, so a
+      // preview never promises a restore that will then be rejected.
+      const validated=validateBackup(data);
+      if(!validated){ document.getElementById('jsonMsg').textContent='This file looks like a full backup, but it is not a valid backup.'; return; }
       pendingImport={format:'backup',list:data.cards,decksMeta:data.decks,backup:data};
-      document.getElementById('jsonPreview').innerHTML='<h3>Full backup detected</h3><p class="muted small">Importing restores decks, cards, settings, review log and session history.</p>';
+      document.getElementById('jsonPreview').innerHTML='<h3>Full backup detected</h3><p class="muted small">Importing restores decks, cards, settings, review log and session history.'+(validated.skipped?` ${validated.skipped} card(s) would be left out.`:'')+'</p>';
       document.getElementById('jsonMsg').textContent='Full backup preview: restore replaces current data. Use “Import selected decks” to restore.';
       return;
     }
