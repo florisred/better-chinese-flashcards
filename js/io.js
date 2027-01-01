@@ -28,13 +28,13 @@ function cardRowValues(c,cols){
   return cols.map(k=>vals[k]);
 }
 function toCSV(cards,cols){ const esc=v=>`"${String(v||'').replaceAll('"','""')}"`;
-  return [cols.join(',')].concat(cards.map(c=>cardRowValues(c,cols).map(esc).join(','))).join('\n'); }
+  return '\uFEFF' + [cols.join(',')].concat(cards.map(c=>cardRowValues(c,cols).map(esc).join(','))).join('\n'); }
 function exportJSONPayload(decks,cards){
   const progress=document.getElementById('exportProgress')?.checked ?? true;
   const meta=document.getElementById('exportDeckMeta')?.checked ?? true;
   return {
     decks: meta ? decks.map(d=>({id:d.id,name:d.name,desc:d.desc||'',archived:!!d.archived,dueDate:parseDeckDueDate(d.dueDate)})) : [],
-    cards: cards.map(c=>{ if(progress) return c; const {state, ...rest}=c; return {...rest, deck:deckName(c.deckId)}; }),
+    cards: cards.map(c=>{ const card=progress ? {...c} : (()=>{ const {state, ...rest}=c; return rest; })(); card.deck=deckName(c.deckId); return card; }),
   };
 }
 function doExport(kind){
@@ -71,7 +71,7 @@ document.getElementById('exportJson').addEventListener('click',()=>doExport('jso
 document.getElementById('exportCsv').addEventListener('click',()=>doExport('csv'));
 document.getElementById('exportSelectAll').addEventListener('click',()=>{ exportDeckSel=null; renderExportDeckPicker(); });
 document.getElementById('exportSelectNone').addEventListener('click',()=>{ exportDeckSel=[]; renderExportDeckPicker(); });
-document.getElementById('sampleCsv').addEventListener('click',()=>download('sample.csv','simplified,traditional,pinyin,meaning,deck,hsk,tags,example_zh,example_en,notes\n你好,你好,nǐ hǎo,hello,HSK 1,1,greeting,你好吗？,How are you?,\n谢谢,謝謝,xièxie,thank you,Common phrases,1,greeting,谢谢你！,Thank you!,','text/csv'));
+document.getElementById('sampleCsv').addEventListener('click',()=>download('sample.csv','\uFEFFsimplified,traditional,pinyin,meaning,deck,hsk,tags,example_zh,example_en,notes\n你好,你好,nǐ hǎo,hello,HSK 1,1,greeting,你好吗？,How are you?,\n谢谢,謝謝,xièxie,thank you,Common phrases,1,greeting,谢谢你！,Thank you!,','text/csv'));
 // Import: preview decks in the file, then import only the selected ones.
 let pendingImport=null; // {format, list, decksMeta}
 function renderImportDestSelect(){
@@ -154,66 +154,159 @@ function clearPendingImport(format){
   const previewEl=document.getElementById(format+'Preview');
   if(previewEl) previewEl.innerHTML='';
 }
+function trimTextValue(v){ return v===null||v===undefined ? '' : String(v).trim(); }
+function normalizeImportedCard(raw){
+  if(!raw || typeof raw!=='object' || Array.isArray(raw)) return null;
+  const text=v=>trimTextValue(v);
+  const tags=Array.isArray(raw.tags) ? raw.tags.map(text).filter(Boolean)
+    : typeof raw.tags==='string' ? raw.tags.split(',').map(text).filter(Boolean) : [];
+  const hsk=(raw.hsk===null||raw.hsk===undefined||raw.hsk==='') ? null
+    : (()=>{ const n=parseInt(String(raw.hsk),10); return Number.isFinite(n)&&n ? n : null; })();
+  const exampleZh=text(raw.example_zh ?? raw.exampleZh);
+  const exampleEn=text(raw.example_en ?? raw.exampleEn);
+  return {
+    ...raw,
+    id:text(raw.id), deckId:text(raw.deckId),
+    simplified:text(raw.simplified), traditional:text(raw.traditional), pinyin:text(raw.pinyin),
+    meaning:text(raw.meaning), deck:text(raw.deck),
+    hsk, tags,
+    example_zh:exampleZh, exampleZh, example_en:exampleEn, exampleEn,
+    notes:text(raw.notes),
+    createdAt:typeof raw.createdAt==='number' && Number.isFinite(raw.createdAt) ? raw.createdAt : Date.now(),
+  };
+}
+function normalizeImportedCards(list){
+  return (Array.isArray(list)?list:[]).map(normalizeImportedCard).filter(Boolean);
+}
+function textKey(v){ return trimTextValue(v).toLowerCase(); }
+function pinyinKey(v){ return trimTextValue(v).toLowerCase().replace(/\s+/g,''); }
+function isDuplicateCard(existing,imported){
+  if(!existing || !imported) return false;
+  if(imported.id && existing.id && String(imported.id).trim()===String(existing.id).trim()) return true;
+  if(!textKey(existing.simplified) || textKey(existing.simplified)!==textKey(imported.simplified)) return false;
+  const pinyinMatches=!!pinyinKey(existing.pinyin) && pinyinKey(existing.pinyin)===pinyinKey(imported.pinyin);
+  const meaningMatches=!!textKey(existing.meaning) && textKey(existing.meaning)===textKey(imported.meaning);
+  return pinyinMatches || meaningMatches;
+}
+function findDuplicateCardIndex(cards,deckId,imported){
+  return (cards||[]).findIndex(c=>c.deckId===deckId && isDuplicateCard(c,imported));
+}
+function findDuplicateCard(cards,deckId,imported){
+  const i=findDuplicateCardIndex(cards,deckId,imported);
+  return i>=0 ? cards[i] : null;
+}
+function mergeImportedFields(existing,imported){
+  const merged={...existing};
+  const setText=(key,value)=>{ if(typeof value==='string' && value.trim()) merged[key]=value.trim(); };
+  setText('simplified',imported.simplified);
+  setText('traditional',imported.traditional);
+  setText('pinyin',imported.pinyin);
+  setText('meaning',imported.meaning);
+  if(imported.hsk!==null && imported.hsk!==undefined && imported.hsk!==''){
+    const n=parseInt(String(imported.hsk),10);
+    if(Number.isFinite(n) && n) merged.hsk=n;
+  }
+  if(Array.isArray(imported.tags)){
+    const t=imported.tags.map(v=>String(v??'').trim()).filter(Boolean);
+    if(t.length) merged.tags=t;
+  }
+  setText('exampleZh',imported.example_zh || imported.exampleZh);
+  setText('exampleEn',imported.example_en || imported.exampleEn);
+  setText('notes',imported.notes);
+  return merged;
+}
+function findDeckById(decks,id){ return (decks||[]).find(d=>d.id===id) || null; }
+function findDeckByName(decks,name){
+  const key=textKey(name); if(!key) return null;
+  return (decks||[]).find(d=>!d.archived && textKey(d.name)===key)
+    || (decks||[]).find(d=>textKey(d.name)===key) || null;
+}
+function resolveImportDeck(decks,raw,decksMeta){
+  if(!raw || typeof raw!=='object') return {deck:null, name:''};
+  if(raw.deckId){
+    const byId=findDeckById(decks,raw.deckId);
+    if(byId) return {deck:byId, name:String(byId.name||'').trim()};
+  }
+  const deckName=raw.deck ? String(raw.deck).trim() : '';
+  if(deckName) return {deck:findDeckByName(decks,deckName), name:deckName};
+  if(raw.deckId){
+    const meta=(decksMeta||[]).find(d=>d && d.id===raw.deckId && String(d.name||'').trim());
+    if(meta){ const name=String(meta.name).trim(); return {deck:findDeckByName(decks,name), name}; }
+  }
+  return {deck:null, name:''};
+}
 function importCards(list,msgEl,opts,decksMeta){
   opts=opts||getImportOptions();
-  let added=0, updated=0, skipped=0;
+  let added=0, updated=0, skippedDuplicate=0, skippedMissing=0, skippedNoDeck=0, archivedCount=0;
   const freshState=()=>({reps:0,ease:2.5,interval:0,due:Date.now(),lastReview:null,lapses:0});
   if(opts.dest==='file' && opts.createDecks && decksMeta){
-    const refIds=new Set(list.map(r=>r.deckId).filter(Boolean));
-    const refNames=new Set(list.map(r=>String(r.deck||'').trim().toLowerCase()).filter(Boolean));
+    const refIds=new Set(list.map(r=>r?.deckId).filter(Boolean));
+    const refNames=new Set(list.map(r=>String(r?.deck||'').trim().toLowerCase()).filter(Boolean));
     decksMeta.forEach(d=>{
-      if(!isSafeId(d.id)) return; // imported deck ids must be safe identifiers
-      if(!state.decks.some(x=>x.id===d.id) && (refIds.has(d.id) || refNames.has(String(d.name||'').trim().toLowerCase())))
-        state.decks.push({id:d.id,name:d.name,desc:d.desc||'',archived:!!d.archived,dueDate:parseDeckDueDate(d.dueDate)});
+      if(!d || typeof d!=='object' || !isSafeId(d.id) || !String(d.name||'').trim()) return;
+      if(!(refIds.has(d.id) || refNames.has(String(d.name).trim().toLowerCase()))) return;
+      if(state.decks.some(x=>x.id===d.id) || findDeckByName(state.decks, d.name)) return;
+      state.decks.push({id:d.id, name:String(d.name).trim(), desc:d.desc||'', archived:!!d.archived, dueDate:parseDeckDueDate(d.dueDate)});
     });
   }
   let newDeckId=null, newDeckNameUsed='';
+  const getOrCreateImportedDeck=()=>{
+    const existing=findDeckByName(state.decks,'Imported');
+    if(existing) return existing.id;
+    const id=uid(); state.decks.push({id, name:'Imported', desc:'Imported', archived:false}); return id;
+  };
+  const isArchivedDeck=id=>{ const d=findDeckById(state.decks,id); return !!(d && d.archived); };
   list.forEach(raw=>{
-    if(!raw.simplified||!raw.meaning){ skipped++; return; }
+    const card=normalizeImportedCard(raw);
+    if(!card || !card.simplified || !card.meaning){ skippedMissing++; return; }
     let deckId=null;
     if(opts.dest==='new'){
       // Create the new deck lazily on the first valid card, so an all-skipped
-      // import leaves no empty deck behind. A name matching an active deck
-      // reuses that deck instead of creating a duplicate-named one.
+      // import leaves no empty deck behind. A name matching a deck reuses it
+      // (active decks preferred) instead of creating a duplicate-named one.
       if(!newDeckId){
         newDeckNameUsed=(opts.newDeckName||'Imported').trim()||'Imported';
-        const match=state.decks.find(d=>!d.archived && d.name.toLowerCase()===newDeckNameUsed.toLowerCase());
-        newDeckId=match?match.id:uid();
-        if(!match) state.decks.push({id:newDeckId,name:newDeckNameUsed,desc:'Imported',archived:false});
+        const match=findDeckByName(state.decks, newDeckNameUsed);
+        if(match) newDeckId=match.id;
+        else { newDeckId=uid(); state.decks.push({id:newDeckId, name:newDeckNameUsed, desc:'Imported', archived:false}); }
       }
       deckId=newDeckId;
     } else if(opts.dest==='existing'){
-      deckId=opts.destDeckId && state.decks.some(d=>d.id===opts.destDeckId) ? opts.destDeckId : null;
+      deckId=opts.destDeckId && findDeckById(state.decks, opts.destDeckId) ? opts.destDeckId : null;
     } else {
-      deckId=raw.deckId && state.decks.find(d=>d.id===raw.deckId)?.id
-        || state.decks.find(d=>d.name.toLowerCase()===(raw.deck||'').toLowerCase())?.id;
-      if(!deckId && opts.createDecks && raw.deck && String(raw.deck).trim()){
-        deckId=uid(); state.decks.push({id:deckId,name:String(raw.deck).trim(),desc:'Imported',archived:false});
+      const resolved=resolveImportDeck(state.decks, card, decksMeta);
+      if(resolved.deck) deckId=resolved.deck.id;
+      else if(resolved.name && opts.createDecks){
+        deckId=uid(); state.decks.push({id:deckId, name:resolved.name, desc:'Imported', archived:false});
+      } else if(!resolved.name && opts.createDecks){
+        deckId=getOrCreateImportedDeck();
       }
     }
-    if(!deckId){ skipped++; return; } // no silent fallback to the first active deck
-    const existing=state.cards.find(c=>c.deckId===deckId && ((raw.id && c.id===raw.id) || c.simplified===raw.simplified));
-    if(existing && opts.onDuplicate==='skip'){ skipped++; return; }
-    if(existing && opts.onDuplicate==='update'){
-      Object.assign(existing,{
-        simplified:raw.simplified, traditional:raw.traditional||raw.simplified, pinyin:raw.pinyin||'',
-        meaning:raw.meaning, hsk:parseInt(raw.hsk)||null,
-        tags:Array.isArray(raw.tags)?raw.tags:(typeof raw.tags==='string'?raw.tags.split(',').map(s=>s.trim()).filter(Boolean):[]),
-        exampleZh:raw.example_zh||raw.exampleZh||'', exampleEn:raw.example_en||raw.exampleEn||'', notes:raw.notes||'',
-      });
-      if(opts.preserveState && validImportedState(raw.state)) existing.state=raw.state;
+    if(!deckId){ skippedNoDeck++; return; } // no silent fallback to the first active deck
+    const existingIndex=findDuplicateCardIndex(state.cards, deckId, card);
+    if(existingIndex>=0 && opts.onDuplicate==='skip'){ skippedDuplicate++; return; }
+    if(existingIndex>=0 && opts.onDuplicate==='update'){
+      const merged=mergeImportedFields(state.cards[existingIndex], card);
+      if(opts.preserveState && validImportedState(card.state)) merged.state=card.state;
+      state.cards[existingIndex]=merged;
+      if(isArchivedDeck(deckId)) archivedCount++;
       updated++; return;
     }
-    state.cards.push({id:(isSafeId(raw.id) && !state.cards.some(c=>c.id===raw.id))?raw.id:uid(), deckId,
-      simplified:raw.simplified, traditional:raw.traditional||raw.simplified, pinyin:raw.pinyin||'',
-      meaning:raw.meaning, hsk:parseInt(raw.hsk)||null,
-      tags:Array.isArray(raw.tags)?raw.tags:(typeof raw.tags==='string'?raw.tags.split(',').map(s=>s.trim()).filter(Boolean):[]),
-      exampleZh:raw.example_zh||raw.exampleZh||'', exampleEn:raw.example_en||raw.exampleEn||'', notes:raw.notes||'',
-      createdAt:raw.createdAt||Date.now(), state:(opts.preserveState && validImportedState(raw.state))?raw.state:freshState()});
+    state.cards.push({id:(isSafeId(card.id) && !state.cards.some(c=>c.id===card.id))?card.id:uid(), deckId,
+      simplified:card.simplified, traditional:card.traditional||card.simplified, pinyin:card.pinyin||'',
+      meaning:card.meaning, hsk:card.hsk, tags:card.tags.slice(),
+      exampleZh:card.example_zh||card.exampleZh||'', exampleEn:card.example_en||card.exampleEn||'', notes:card.notes||'',
+      createdAt:card.createdAt, state:(opts.preserveState && validImportedState(card.state))?card.state:freshState()});
+    if(isArchivedDeck(deckId)) archivedCount++;
     added++;
   });
   save(); fillDeckSelects(); renderExportDeckPicker(); renderImportDestSelect(); buildQueue(); renderBrowse();
-  msgEl.textContent=`Imported ${added} card(s), updated ${updated}, skipped ${skipped}.${newDeckNameUsed?` Into deck “${newDeckNameUsed}”.`:''}`;
+  const skipped=skippedDuplicate+skippedMissing+skippedNoDeck;
+  let msg=`Imported ${added} card(s), updated ${updated}, skipped ${skipped}.`;
+  if(skipped) msg+=` Skipped: ${skippedDuplicate} duplicate(s), ${skippedMissing} missing characters or meaning, ${skippedNoDeck} no deck.`;
+  if(newDeckNameUsed) msg+=` Into deck “${newDeckNameUsed}”.`;
+  if(archivedCount) msg+=` ${archivedCount} card(s) went into an archived deck.`;
+  msgEl.textContent=msg;
 }
 function importSelected(format){
   const msgEl=document.getElementById(format+'Msg');
@@ -239,7 +332,7 @@ document.getElementById('previewJson').addEventListener('click',()=>{
       document.getElementById('jsonMsg').textContent='Full backup preview: restore replaces current data. Use “Import selected decks” to restore.';
       return;
     }
-    const list=Array.isArray(data)?data:(data.cards||[]);
+    const list=normalizeImportedCards(Array.isArray(data)?data:(data.cards||[]));
     const decksMeta=Array.isArray(data)?[]:(data.decks||[]);
     if(!list.length){ document.getElementById('jsonMsg').textContent='No cards found. Expected an array of cards or an object with a “cards” array.'; return; }
     pendingImport={format:'json',list,decksMeta};
@@ -296,7 +389,7 @@ document.getElementById('previewCsv').addEventListener('click',()=>{
   clearPendingImport('csv');
   const txt=document.getElementById('csvInput').value;
   if(!txt.trim()){ document.getElementById('csvMsg').textContent='Paste CSV first.'; return; }
-  let list; try{ list=parseCSV(txt); }catch(e){ document.getElementById('csvMsg').textContent=e.message; return; }
+  let list; try{ list=normalizeImportedCards(parseCSV(txt)); }catch(e){ document.getElementById('csvMsg').textContent=e.message; return; }
   if(!list.length){ document.getElementById('csvMsg').textContent='No cards found in this CSV.'; return; }
   pendingImport={format:'csv',list,decksMeta:[]};
   renderImportPreview('csv',list,[],document.getElementById('csvMsg'));

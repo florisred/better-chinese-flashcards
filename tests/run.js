@@ -14,9 +14,10 @@ function extract(name){
 }
 const aliases=(()=>{ for(const src of jsFiles){ const s=src.indexOf('const XLSX_ALIASES='), e=src.indexOf('};',s)+2; if(s>=0) return src.slice(s,e); } throw new Error('missing XLSX_ALIASES'); })();
 const seedFixes=(()=>{ for(const src of jsFiles){ const s=src.indexOf('const SEED_PINYIN_FIXES='), e=src.indexOf('];',s)+2; if(s>=0) return src.slice(s,e); } throw new Error('missing SEED_PINYIN_FIXES'); })();
-const src=[aliases,seedFixes,extract('isNew'),extract('nextInterval'),extract('medianOf'),extract('detectCSVDelimiter'),extract('parseCSV'),extract('isSafeId'),extract('validImportedState'),extract('importFormatMatches'),extract('validateBackup'),extract('colLetter'),extract('rowsToCards'),extract('rowFromCells'),extract('textFromTNodes'),extract('parseDeckDueDate'),extract('deckDueInfo'),extract('fixSeedPinyin'),extract('remainingNewCards'),extract('xmlEscape'),extract('crc32'),extract('zipStore'),extract('xlsxCell'),extract('buildXLSX')].join('\n');
-const factory=new Function(src+'; return {isNew,nextInterval,medianOf,detectCSVDelimiter,parseCSV,isSafeId,validImportedState,importFormatMatches,validateBackup,colLetter,rowsToCards,rowFromCells,textFromTNodes,parseDeckDueDate,deckDueInfo,fixSeedPinyin,remainingNewCards,buildXLSX};');
-const {isNew,nextInterval,medianOf,detectCSVDelimiter,parseCSV,isSafeId,validImportedState,importFormatMatches,validateBackup,colLetter,rowsToCards,rowFromCells,textFromTNodes,parseDeckDueDate,deckDueInfo,fixSeedPinyin,remainingNewCards,buildXLSX}=factory();
+const stubs="const exportFlags={progress:true,meta:true}; const document={getElementById:(id)=>({checked:id==='exportProgress'?exportFlags.progress:exportFlags.meta})}; const deckName=(id)=>id==='d1'?'HSK 1':'(deleted)';";
+const src=[aliases,seedFixes,stubs,extract('isNew'),extract('nextInterval'),extract('medianOf'),extract('detectCSVDelimiter'),extract('parseCSV'),extract('isSafeId'),extract('validImportedState'),extract('importFormatMatches'),extract('validateBackup'),extract('colLetter'),extract('rowsToCards'),extract('rowFromCells'),extract('textFromTNodes'),extract('parseDeckDueDate'),extract('deckDueInfo'),extract('fixSeedPinyin'),extract('remainingNewCards'),extract('xmlEscape'),extract('crc32'),extract('zipStore'),extract('xlsxCell'),extract('buildXLSX'),extract('trimTextValue'),extract('normalizeImportedCard'),extract('normalizeImportedCards'),extract('textKey'),extract('pinyinKey'),extract('isDuplicateCard'),extract('findDuplicateCardIndex'),extract('findDuplicateCard'),extract('mergeImportedFields'),extract('findDeckById'),extract('findDeckByName'),extract('resolveImportDeck'),extract('cardRowValues'),extract('toCSV'),extract('exportJSONPayload')].join('\n');
+const factory=new Function(src+'; return {isNew,nextInterval,medianOf,detectCSVDelimiter,parseCSV,isSafeId,validImportedState,importFormatMatches,validateBackup,colLetter,rowsToCards,rowFromCells,textFromTNodes,parseDeckDueDate,deckDueInfo,fixSeedPinyin,remainingNewCards,buildXLSX,normalizeImportedCard,normalizeImportedCards,textKey,pinyinKey,isDuplicateCard,findDuplicateCardIndex,findDuplicateCard,mergeImportedFields,findDeckById,findDeckByName,resolveImportDeck,cardRowValues,toCSV,exportJSONPayload,exportFlags};');
+const {isNew,nextInterval,medianOf,detectCSVDelimiter,parseCSV,isSafeId,validImportedState,importFormatMatches,validateBackup,colLetter,rowsToCards,rowFromCells,textFromTNodes,parseDeckDueDate,deckDueInfo,fixSeedPinyin,remainingNewCards,buildXLSX,normalizeImportedCard,normalizeImportedCards,textKey,pinyinKey,isDuplicateCard,findDuplicateCardIndex,findDuplicateCard,mergeImportedFields,findDeckById,findDeckByName,resolveImportDeck,cardRowValues,toCSV,exportJSONPayload,exportFlags}=factory();
 let fails=0;
 function check(name,cond){ if(!cond){ fails++; console.error('FAIL',name); } else console.log('ok',name); }
 check('isNew never studied', isNew({state:{reps:0,lapses:0}}));
@@ -87,6 +88,42 @@ const skippedResult=validateBackup({...validBackup,cards:[validBackup.cards[0],{
 check('bad card left out, not whole backup rejected', skippedResult && skippedResult.cards.length===1 && skippedResult.skipped===1);
 const filteredResult=validateBackup({...validBackup,log:[{date:'2026-01-01',reviews:1,correct:1},{date:'15/01/2026',reviews:1,correct:1},{date:'2026-01-02',reviews:'x',correct:1}],sessions:[{date:'2026-01-01',done:1,total:1,correct:1},{date:'bad',done:1,total:1,correct:1}]});
 check('log and sessions keep only dated numeric entries', filteredResult && filteredResult.log.length===1 && filteredResult.sessions.length===1);
+check('normalizeImportedCard rejects non-objects', normalizeImportedCard(null)===null && normalizeImportedCard('x')===null && normalizeImportedCard([])===null && normalizeImportedCard(42)===null);
+check('normalizeImportedCard trims text fields', (()=>{ const c=normalizeImportedCard({simplified:' 你好 ', traditional:' 你好 ', pinyin:' nǐ hǎo ', meaning:' hello ', deck:' HSK 1 ', notes:' n '}); return c.simplified==='你好' && c.traditional==='你好' && c.pinyin==='nǐ hǎo' && c.meaning==='hello' && c.deck==='HSK 1' && c.notes==='n'; })());
+check('normalizeImportedCard tags string to list', normalizeImportedCard({tags:'a, b, ,c'}).tags.join('|')==='a|b|c');
+check('normalizeImportedCard tags array trimmed', normalizeImportedCard({tags:[' a ','','b ']}).tags.join('|')==='a|b');
+check('normalizeImportedCard tags missing becomes list', normalizeImportedCard({}).tags.length===0);
+check('normalizeImportedCard createdAt valid kept', normalizeImportedCard({createdAt:12345}).createdAt===12345);
+check('normalizeImportedCard createdAt invalid becomes now', (()=>{ const before=Date.now(); const c=normalizeImportedCard({createdAt:'bad'}); return Number.isFinite(c.createdAt) && c.createdAt>=before; })());
+check('normalizeImportedCard createdAt missing becomes now', Number.isFinite(normalizeImportedCard({}).createdAt));
+check('normalizeImportedCard hsk parsed', normalizeImportedCard({hsk:'2'}).hsk===2 && normalizeImportedCard({hsk:'bad'}).hsk===null);
+check('normalizeImportedCard example aliases', (()=>{ const c=normalizeImportedCard({example_zh:' 你好吗？ ', example_en:' How? '}); return c.exampleZh==='你好吗？' && c.exampleEn==='How?' && c.example_zh==='你好吗？'; })());
+check('normalizeImportedCards filters non-objects', normalizeImportedCards([{simplified:'你好'}, null, 'x', {simplified:'谢谢'}]).length===2);
+check('textKey ignores capitals and spaces', textKey(' Hello ')==='hello');
+check('pinyinKey ignores capitals and spaces', pinyinKey(' Nǐ Hǎo ')==='nǐhǎo');
+check('duplicate by id first', isDuplicateCard({id:'c1',simplified:'长',pinyin:'cháng',meaning:'long'}, {id:'c1',simplified:'其他',pinyin:'qí',meaning:'other'}));
+check('duplicate by simplified and pinyin', isDuplicateCard({simplified:'长',pinyin:'cháng',meaning:'long'}, {simplified:'长',pinyin:'CHÁNG',meaning:'different'}));
+check('duplicate by simplified and meaning', isDuplicateCard({simplified:'长',pinyin:'cháng',meaning:'long'}, {simplified:'长',pinyin:'zhǎng',meaning:'long'}));
+check('same simplified different pinyin and meaning is not duplicate', !isDuplicateCard({simplified:'长',pinyin:'cháng',meaning:'long'}, {simplified:'长',pinyin:'zhǎng',meaning:'to grow'}));
+check('duplicate ignores spaces in pinyin', isDuplicateCard({simplified:'你好',pinyin:'nǐ hǎo',meaning:'hello'}, {simplified:'你好',pinyin:'nǐhǎo',meaning:'hi'}));
+check('duplicate needs pinyin or meaning match', !isDuplicateCard({simplified:'你好',pinyin:'nǐ hǎo',meaning:'hello'}, {simplified:'你好',pinyin:'',meaning:''}));
+check('findDuplicateCard only same deck', (()=>{ const cards=[{id:'a',deckId:'d1',simplified:'长',pinyin:'cháng',meaning:'long'}]; return findDuplicateCard(cards,'d1',{simplified:'长',pinyin:'cháng',meaning:'x'})?.id==='a' && findDuplicateCard(cards,'d2',{simplified:'长',pinyin:'cháng',meaning:'x'})===null && findDuplicateCardIndex(cards,'d1',{simplified:'长',pinyin:'cháng',meaning:'x'})===0; })());
+check('mergeImportedFields keeps existing when imported empty', (()=>{ const m=mergeImportedFields({simplified:'你好',pinyin:'nǐ hǎo',meaning:'hello',hsk:1,tags:['a'],exampleZh:'你好吗？',notes:'keep'}, {simplified:'',pinyin:'',meaning:'',hsk:null,tags:[],example_zh:'',notes:''}); return m.pinyin==='nǐ hǎo' && m.meaning==='hello' && m.hsk===1 && m.tags.join('|')==='a' && m.exampleZh==='你好吗？' && m.notes==='keep'; })());
+check('mergeImportedFields updates non-empty fields', (()=>{ const m=mergeImportedFields({simplified:'你好',pinyin:'nǐ hǎo',meaning:'hello',hsk:1,tags:['a'],notes:'old'}, {simplified:' 你好 ', pinyin:'nǐhǎo', meaning:'hi', hsk:2, tags:['b'], notes:'new'}); return m.pinyin==='nǐhǎo' && m.meaning==='hi' && m.hsk===2 && m.tags.join('|')==='b' && m.notes==='new'; })());
+check('mergeImportedFields does not touch id or state', (()=>{ const m=mergeImportedFields({id:'c1',deckId:'d1',state:{reps:1}}, {id:'c2',deckId:'d2',simplified:'你好'}); return m.id==='c1' && m.deckId==='d1' && m.state.reps===1; })());
+check('findDeckByName trimmed and case-insensitive', findDeckByName([{id:'d1',name:'HSK 1'}], ' hsk 1 ')?.id==='d1');
+check('findDeckByName prefers active over archived', findDeckByName([{id:'arch',name:'HSK 1',archived:true},{id:'act',name:'HSK 1'}], 'HSK 1')?.id==='act');
+check('findDeckByName falls back to archived', findDeckByName([{id:'arch',name:'HSK 1',archived:true}], 'HSK 1')?.id==='arch');
+check('findDeckByName none', findDeckByName([{id:'d1',name:'HSK 1'}], 'Nope')===null && findDeckByName([], '')===null);
+check('findDeckById', findDeckById([{id:'d1',name:'HSK 1'}], 'd1')?.name==='HSK 1' && findDeckById([{id:'d1'}], 'x')===null);
+check('resolveImportDeck by id', resolveImportDeck([{id:'d1',name:'HSK 1'}], {deckId:'d1'}, []).deck?.id==='d1');
+check('resolveImportDeck by trimmed name ignoring capitals', resolveImportDeck([{id:'d1',name:'HSK 1'}], {deck:' hsk 1 '}, []).deck?.id==='d1');
+check('resolveImportDeck name from file deck list', resolveImportDeck([{id:'d1',name:'HSK 1'}], {deckId:'meta1'}, [{id:'meta1',name:'HSK 1'}]).deck?.id==='d1');
+check('resolveImportDeck prefers active deck by name', resolveImportDeck([{id:'arch',name:'HSK 1',archived:true},{id:'act',name:'HSK 1'}], {deck:'HSK 1'}, []).deck?.id==='act');
+check('resolveImportDeck no deck', resolveImportDeck([{id:'d1',name:'HSK 1'}], {}, []).deck===null && resolveImportDeck([{id:'d1',name:'HSK 1'}], {deckId:'unknown'}, []).name==='');
+check('toCSV starts with BOM', toCSV([{deckId:'d1',simplified:'你好',traditional:'你好',pinyin:'nǐ hǎo',meaning:'hello',hsk:1,tags:[],exampleZh:'',exampleEn:'',notes:''}], ['simplified','meaning']).charCodeAt(0)===0xFEFF);
+check('exportJSONPayload always includes deck name', (()=>{ exportFlags.progress=true; const p=exportJSONPayload([{id:'d1',name:'HSK 1'}], [{id:'c1',deckId:'d1',simplified:'你好',state:{reps:1}}]); return p.cards[0].deck==='HSK 1' && p.cards[0].state?.reps===1; })());
+check('exportJSONPayload strips state without progress but keeps deck', (()=>{ exportFlags.progress=false; const p=exportJSONPayload([{id:'d1',name:'HSK 1'}], [{id:'c1',deckId:'d1',simplified:'你好',state:{reps:1}}]); exportFlags.progress=true; return p.cards[0].deck==='HSK 1' && !('state' in p.cards[0]); })());
 // Store IPC handlers: load the real main.js with a fake 'electron' module.
 // The fake event accepts only the FIRST returnValue assignment, like Electron.
 {
@@ -96,7 +133,7 @@ check('log and sessions keep only dated numeric entries', filteredResult && filt
   const tempDir=fs.mkdtempSync(path.join(os.tmpdir(),'better-chinese-flashcards-store-'));
   const handlers={};
   const fakeElectron={
-    app:{ getPath:()=>tempDir, whenReady:()=>new Promise(()=>{}), on:()=>{}, quit:()=>{} },
+    app:{ getPath:()=>tempDir, whenReady:()=>new Promise(()=>{}), on:()=>{}, quit:()=>{}, requestSingleInstanceLock:()=>true },
     BrowserWindow:class{ static getAllWindows(){ return []; } },
     ipcMain:{ on:(channel,fn)=>{ handlers[channel]=fn; } },
     dialog:{ showErrorBox:()=>{} },
@@ -129,6 +166,17 @@ check('log and sessions keep only dated numeric entries', filteredResult && filt
   const fileBefore=fs.readFileSync(path.join(tempDir,'data.json'),'utf8');
   check('store:save invalid JSON gives false', callStore('store:save','{invalid')===false);
   check('store:save invalid JSON leaves file unchanged', fs.readFileSync(path.join(tempDir,'data.json'),'utf8')===fileBefore);
+  const goodBak=JSON.stringify({cards:[{id:'c1'}],settings:{theme:'dark'}});
+  fs.writeFileSync(path.join(tempDir,'data.json.bak'), goodBak, 'utf8');
+  fs.writeFileSync(path.join(tempDir,'data.json'), '{invalid', 'utf8');
+  check('damaged data.json with good .bak returns .bak text', callStore('store:load')===goodBak);
+  check('damaged data.json restored from .bak', fs.readFileSync(path.join(tempDir,'data.json'),'utf8')===goodBak);
+  check('damaged data.json preserved as corrupt file', fs.readdirSync(tempDir).some(f=>f.startsWith('data.json.corrupt-') && f.endsWith('.json')));
+  fs.writeFileSync(path.join(tempDir,'data.json'), '{invalid', 'utf8');
+  const nextPayload=JSON.stringify({cards:[{id:'c2'}],settings:{}});
+  check('save after damaged data.json gives true', callStore('store:save', nextPayload)===true);
+  check('save after damaged data.json does not replace .bak', fs.readFileSync(path.join(tempDir,'data.json.bak'),'utf8')===goodBak);
+  check('save after damaged data.json writes new data', fs.readFileSync(path.join(tempDir,'data.json'),'utf8')===nextPayload);
   fs.rmSync(tempDir,{recursive:true,force:true});
 }
 (async()=>{
