@@ -17,6 +17,7 @@ if(docsSearchEl){
 fillDeckSelects();
 renderExportDeckPicker(); renderImportDestSelect();
 syncSideControls();
+if(typeof refreshVoiceOptions==='function') refreshVoiceOptions();
 document.body.classList.toggle('dark',state.settings.theme==='dark');
 const themeBtn=document.getElementById('themeBtn');
 if(themeBtn) themeBtn.textContent=state.settings.theme==='dark'?'Light mode':'Dark mode';

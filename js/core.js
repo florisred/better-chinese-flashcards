@@ -201,7 +201,7 @@ function seedState(){
       tags:[], exampleZh:exZh, exampleEn:exEn, notes:'', createdAt:now,
       state:{reps:0,ease:2.5,interval:0,due:now,lastReview:null,lapses:0}
     })),
-    settings:{view:'study',script:'both',frontField:'chinese',frontExtra:'none',backField:'english',backExtra:'pinyin',showPinyinFront:false,showMeaningFront:false,threeSided:false,side1:'chinese',side2:'pinyin',side3:'english',setupCollapsed:false,setupOpen:false,newPerDay:20,selectedDeck:'all',selectedDecks:['all'],theme:'light',statsRange:14,statsScope:'all',statsPanels:null},
+    settings:{view:'study',script:'both',frontField:'chinese',frontExtra:'none',backField:'english',backExtra:'pinyin',showPinyinFront:false,showMeaningFront:false,threeSided:false,side1:'chinese',side2:'pinyin',side3:'english',setupCollapsed:false,setupOpen:false,newPerDay:20,selectedDeck:'all',selectedDecks:['all'],theme:'light',statsRange:14,statsScope:'all',statsPanels:null,voiceName:'',voiceRate:0.95,voiceIncludeExample:true},
     log:[], session:{done:0,total:0,correct:0}, sessions:[]
   };
 }
@@ -234,6 +234,11 @@ function normalizeSettings(s){
   st.statsRange=Number.isFinite(+st.statsRange)&&+st.statsRange>=1?Math.floor(+st.statsRange):14;
   st.statsScope=st.statsScope||'all';
   if(!Array.isArray(st.statsPanels)) st.statsPanels=null; // null = show every panel
+  // Pronunciation: older saves have none of these; default to automatic
+  // best-voice selection at normal speed, reading the example too.
+  st.voiceName=typeof st.voiceName==='string'?st.voiceName:'';
+  st.voiceRate=Number.isFinite(+st.voiceRate)&&+st.voiceRate>=0.5&&+st.voiceRate<=1.5?+st.voiceRate:0.95;
+  st.voiceIncludeExample=st.voiceIncludeExample!==false;
   s.sessions=Array.isArray(s.sessions)?s.sessions:[];
   normalizeDeckDueDates(s.decks);
   // Older log entries only had reviews/correct; give them grade fields so stats can

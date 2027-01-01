@@ -165,7 +165,8 @@ function renderStudy(){
     <div class="flex" style="justify-content:center;margin-top:12px">
       <button class="secondary" data-speak="${escHtml(c.id)}">Pronounce</button>
       <button class="secondary" data-action="edit" data-id="${escHtml(c.id)}">Edit</button>
-    </div>` : '';
+    </div>
+    <p class="muted small" id="speakStatus" aria-live="polite" style="text-align:center;margin:8px 0 0"></p>` : '';
   area.innerHTML=`
     <div class="flash" id="flashCard">
       <div class="meta">${escHtml(deckName(c.deckId))}, ${qIndex+1} of ${queue.length}</div>
@@ -203,7 +204,109 @@ function rate(g){ if(!currentCard) return;
     save();
   }
   renderStudy(); }
-function speak(text){ try{ const u=new SpeechSynthesisUtterance(text); u.lang='zh-CN'; u.rate=0.9; speechSynthesis.speak(u);}catch(e){ console.error('speak failed:', e); } }
+// Pronunciation: the OS speech voice, but picked well instead of the
+// first zh voice the browser happens to return. Pure helpers are tested
+// in tests/run.js; speakCard() is the DOM side.
+function isChineseVoice(v){ return !!v && typeof v.lang==='string' && /^zh(?:-|_)/i.test(v.lang); }
+// Rank Mandarin voices: zh-CN over zh-TW/HK, local (installed) over
+// cloud-only, named/enhanced voices over generic defaults.
+function scoreChineseVoice(v){
+  if(!isChineseVoice(v)) return 0;
+  let score=5;
+  const lang=(v.lang||'').toLowerCase();
+  if(lang.startsWith('zh-cn')) score+=5;
+  else if(lang.startsWith('zh-tw')) score+=4;
+  else if(lang.startsWith('zh-hk')) score+=3;
+  if(v.localService) score+=3;
+  const name=String(v.name||'');
+  if(/Microsoft/i.test(name)) score+=6;
+  else if(/Google/i.test(name)) score+=4;
+  if(/Ting|Mei|Sin-ji|Linda|Yun|Hui|Fan/i.test(name)) score+=3;
+  if(/enhanced|premium|neural|high quality/i.test(name)) score+=3;
+  if(v.default) score-=1;
+  return score;
+}
+function pickChineseVoice(voices, preferredName){
+  if(!Array.isArray(voices) || !voices.length) return null;
+  if(typeof preferredName==='string' && preferredName){
+    const exact=voices.find(v=>v.name===preferredName) || voices.find(v=>String(v.name||'').toLowerCase()===preferredName.toLowerCase());
+    if(exact && isChineseVoice(exact)) return exact;
+  }
+  const candidates=voices.filter(isChineseVoice);
+  if(!candidates.length) return null;
+  return candidates.sort((a,b)=> scoreChineseVoice(b)-scoreChineseVoice(a)
+    || (b.localService?1:0)-(a.localService?1:0)
+    || String(a.lang||'').localeCompare(String(b.lang||'')))[0];
+}
+function utteranceLangForVoice(voice, script){
+  if(voice && isChineseVoice(voice)) return voice.lang;
+  return script==='traditional' ? 'zh-TW' : 'zh-CN';
+}
+function clampVoiceRate(v){ const n=+v; return Number.isFinite(n) ? Math.min(1.5, Math.max(0.5, n)) : 0.95; }
+// What Pronounce reads: the displayed script's main text, then the
+// example sentence when enabled and present.
+function pronounceTexts(card, script, includeExample){
+  const main=script==='traditional' ? (card.traditional||card.simplified||'') : (card.simplified||card.traditional||'');
+  const texts=main.trim() ? [main.trim()] : [];
+  if(includeExample && typeof card.exampleZh==='string' && card.exampleZh.trim()) texts.push(card.exampleZh.trim());
+  return texts;
+}
+let cachedVoices=[], speaking=false, speakingBtn=null, speakToken=0;
+function setSpeakStatus(text, warn){
+  const el=document.getElementById('speakStatus') || document.getElementById('voiceStatus');
+  if(el) el.textContent=text||'';
+}
+function refreshVoiceOptions(){
+  const select=document.getElementById('voiceSelect');
+  if(!select) return;
+  if(typeof speechSynthesis==='undefined' || !speechSynthesis){
+    select.innerHTML='<option value="">No speech available</option>'; select.disabled=true; return;
+  }
+  try{ cachedVoices=speechSynthesis.getVoices()||[]; }catch(e){ cachedVoices=[]; }
+  const zh=cachedVoices.filter(isChineseVoice).sort((a,b)=>scoreChineseVoice(b)-scoreChineseVoice(a));
+  select.innerHTML='<option value="">Automatic (best available)</option>' + zh.map(v=>`<option value="${escHtml(v.name)}">${escHtml(v.name)} (${escHtml(v.lang)})${v.localService?' · local':''}</option>`).join('');
+  if(state.settings.voiceName && !zh.some(v=>v.name===state.settings.voiceName)){
+    state.settings.voiceName=''; save();
+  }
+  if(document.activeElement!==select) select.value=state.settings.voiceName||'';
+}
+function speakCard(card, btn){
+  if(!card) return;
+  if(typeof speechSynthesis==='undefined' || !speechSynthesis){
+    setSpeakStatus('Pronunciation is not available in this browser.'); return;
+  }
+  const texts=pronounceTexts(card, state.settings.script, state.settings.voiceIncludeExample!==false);
+  if(!texts.length){ setSpeakStatus('Nothing to pronounce for this card.'); return; }
+  const token=++speakToken;
+  try{ speechSynthesis.cancel(); }catch(e){ console.error('speech cancel failed:', e); }
+  let voice=null;
+  try{ if(!cachedVoices.length) cachedVoices=speechSynthesis.getVoices()||[]; voice=pickChineseVoice(cachedVoices, state.settings.voiceName); }catch(e){ console.error('voice lookup failed:', e); }
+  const rate=clampVoiceRate(state.settings.voiceRate);
+  const lang=utteranceLangForVoice(voice, state.settings.script);
+  if(!voice) setSpeakStatus('No Mandarin voice found — using the system default voice. Install a Mandarin voice for better pronunciation.');
+  else setSpeakStatus('Speaking: ' + texts.join(' · '));
+  speaking=true; speakingBtn=btn||null;
+  if(btn){ btn.disabled=true; btn.textContent='Speaking…'; }
+  let remaining=texts.length;
+  const done=()=>{ if(--remaining!==0 || token!==speakToken) return;
+    speaking=false; if(speakingBtn===btn && btn){ btn.disabled=false; btn.textContent='Pronounce'; } speakingBtn=null;
+    if(!voice) return; // keep the no-Mandarin-voice warning visible
+    setSpeakStatus('');
+  };
+  try{
+    texts.forEach(text=>{
+      const u=new SpeechSynthesisUtterance(text);
+      u.lang=lang; u.rate=rate; u.pitch=1; u.volume=1;
+      if(voice) u.voice=voice;
+      u.onend=done; u.onerror=done;
+      speechSynthesis.speak(u);
+    });
+  }catch(e){ console.error('speak failed:', e); if(btn){ btn.disabled=false; btn.textContent='Pronounce'; } speaking=false; speakingBtn=null; setSpeakStatus('Pronunciation failed — try again.'); }
+}
+if(typeof speechSynthesis!=='undefined' && speechSynthesis){
+  speechSynthesis.onvoiceschanged=refreshVoiceOptions;
+  refreshVoiceOptions();
+}
 function editCard(id){
   const c=state.cards.find(x=>x.id===id); if(!c) return;
   showView('add');
@@ -226,6 +329,7 @@ document.getElementById('rebuildQueue').addEventListener('click',()=>{ restartSe
 function syncSideControls(){
   const s=state.settings;
   document.querySelectorAll('.seg').forEach(seg=>{
+    if(!seg.dataset.side) return; // pronunciation speed seg has its own sync below
     const side=seg.dataset.side, role=seg.dataset.role;
     const value = side==='mode' ? (s.threeSided?'three':'two')
       : side==='script' ? s.script
@@ -250,10 +354,21 @@ function syncSideControls(){
   if(layout && document.activeElement!==layout) layout.value=currentLayoutValue();
   const np=document.getElementById('newPerDay');
   if(np && document.activeElement!==np) np.value=s.newPerDay;
+  // Pronunciation controls (voice list itself is refreshed by refreshVoiceOptions).
+  const vs=document.getElementById('voiceSelect');
+  if(vs && document.activeElement!==vs) vs.value=s.voiceName||'';
+  const rateSeg=document.getElementById('voiceRateSeg');
+  if(rateSeg) rateSeg.querySelectorAll('button').forEach(b=>{
+    const active=Math.abs(parseFloat(b.dataset.value)-s.voiceRate)<1e-9;
+    b.classList.toggle('active',active); b.setAttribute('aria-pressed',String(active));
+  });
+  const inc=document.getElementById('voiceIncludeExample');
+  if(inc && document.activeElement!==inc) inc.checked=s.voiceIncludeExample!==false;
 }
 document.querySelectorAll('.seg').forEach(seg=>seg.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b||b.disabled) return;
   const side=seg.dataset.side, role=seg.dataset.role;
+  if(!side) return; // pronunciation speed seg is wired separately below
   if(side==='mode'){ state.settings.threeSided = b.dataset.value==='three'; stage=0; }
   else if(side==='script'){ state.settings.script=b.dataset.value; }
   else if(side.startsWith('side')){
@@ -306,7 +421,17 @@ document.getElementById('newPerDay').addEventListener('change',e=>{ const v=pars
 // Pronunciation via delegation (card id only — no user text embedded in handlers).
 document.addEventListener('click',e=>{
   const btn=e.target.closest('[data-speak]'); if(!btn) return;
-  const card=state.cards.find(x=>x.id===btn.dataset.speak); if(card) speak(displayScript(card).main);
+  const card=state.cards.find(x=>x.id===btn.dataset.speak); if(card) speakCard(card, btn);
+});
+document.getElementById('voiceSelect')?.addEventListener('change',e=>{
+  state.settings.voiceName=e.target.value; if(document.activeElement) document.activeElement.blur(); save(); syncSideControls();
+});
+document.getElementById('voiceRateSeg')?.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  state.settings.voiceRate=clampVoiceRate(b.dataset.value); if(document.activeElement) document.activeElement.blur(); save(); syncSideControls();
+});
+document.getElementById('voiceIncludeExample')?.addEventListener('change',e=>{
+  state.settings.voiceIncludeExample=e.target.checked; if(document.activeElement) document.activeElement.blur(); save(); syncSideControls();
 });
 // All dynamic buttons use data-action + delegation — no user/imported ids are
 // ever interpolated into inline handlers.
@@ -333,5 +458,8 @@ document.addEventListener('keydown',e=>{
   if(['INPUT','TEXTAREA','SELECT','BUTTON'].includes(document.activeElement.tagName)) return;
   if(e.code==='Space'||e.key==='Enter'){ e.preventDefault(); if(!isFinalStage()) advanceStage(); }
   if(isFinalStage() && ['1','2','3','4'].includes(e.key)) rate(['again','hard','good','easy'][parseInt(e.key)-1]);
+  if(isFinalStage() && e.key.toLowerCase()==='p' && currentCard){
+    const btn=document.querySelector('#studyArea [data-speak]'); speakCard(currentCard, btn||null);
+  }
 });
 

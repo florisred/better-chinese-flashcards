@@ -2,6 +2,9 @@
 
 Add one line per lesson, newest first. Do not turn this into a changelog.
 
+## 2027-01-01 — speechSynthesis voices arrive late, and .seg handlers assume data-side
+- `getVoices()` may return [] until `voiceschanged` fires, so populate the voice select on both events and cache the list; never assume a zh voice exists — fall back to `zh-CN`/`zh-TW` by script and warn. The generic `.seg` click/sync handlers dereference `seg.dataset.side`, so a side-less seg (pronunciation speed) must be guarded in both places or it throws / gets reset.
+
 ## 2027-01-01 — Restart session rebuilt an empty queue
 - `buildQueue()` recomputes due + new, so right after a session it is always empty (graded cards are no longer due, today's new cap is spent) — Restart looked dead. Restart now repeats the previous queue as a `practice` pass (`restartSession()`/`dedupeQueue()`), and `rate()` skips `gradeCard()`/logging while `practice` is true, so a repeat cannot re-schedule or double-count cards.
 

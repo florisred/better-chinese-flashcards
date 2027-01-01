@@ -84,6 +84,17 @@
             </div></div>
         </div>
         <div class="study-section">
+          <h3>Pronunciation</h3>
+          <div class="field-row"><span class="field-label">Voice</span>
+            <select id="voiceSelect" aria-label="Pronunciation voice"></select></div>
+          <div class="field-row"><span class="field-label">Speed</span>
+            <div class="seg" id="voiceRateSeg" role="group" aria-label="Pronunciation speed">
+              <button data-value="0.7">Slow</button><button data-value="0.95">Normal</button><button data-value="1.15">Faster</button>
+            </div></div>
+          <label class="small" style="display:flex;gap:6px;align-items:center;font-weight:500;margin:0"><input type="checkbox" id="voiceIncludeExample" style="width:auto"> Read the example sentence too</label>
+          <p class="muted small" id="voiceStatus" aria-live="polite" style="margin:8px 0 0"></p>
+        </div>
+        <div class="study-section">
           <h3>Script &amp; limits</h3>
           <div class="field-row"><span class="field-label">Script</span>
             <div class="seg" data-side="script" role="group" aria-label="Chinese script">
@@ -110,7 +121,7 @@
   </div>
   <div class="progress"><div id="progressFill"></div></div>
   <div id="studyArea"></div>
-  <p class="muted small keyboard-help" style="text-align:center">Space to flip, 1-4 to grade</p>
+  <p class="muted small keyboard-help" style="text-align:center">Space to flip, 1-4 to grade, P to pronounce</p>
 </section>
 
 <!-- BROWSE -->
@@ -293,7 +304,8 @@
       <li>Use <b>Card layout</b> to set the front and back, or pick a 3-sided layout. Custom keeps your own choices.</li>
       <li>In 3-sided mode, each flip reveals the next side. Grading appears only on Side 3.</li>
       <li>Click the card, or press <kbd>Space</kbd> or <kbd>Enter</kbd>, to flip it. Grade with <kbd>1</kbd> to <kbd>4</kbd>.</li>
-      <li><b>Pronounce</b> reads the card aloud. <b>Edit</b> edits the card.</li>
+      <li><b>Pronounce</b> (or press <kbd>P</kbd> on the final side) reads the card aloud in Chinese. Under <b>Settings → Pronunciation</b> you can pick a voice (automatic picks the best Mandarin voice installed, preferring local/enhanced voices), Slow/Normal/Faster speed, and whether the example sentence is read after the word. If no Mandarin voice is installed, the system default voice is used.</li>
+      <li><b>Edit</b> edits the card.</li>
       <li><b>Restart session</b> repeats the cards just studied as a practice pass. Grades in the repeat do not change scheduling or history.</li>
       <li><b>Continue with more cards</b> (on the “Done for now” screen) starts a fresh real session past the daily lesson: the next batch of up to “New / day” new cards plus any due cards. Grades schedule and log normally, and the button stays available after each extra batch until no new or due cards remain.</li>
     </ul>
@@ -380,7 +392,7 @@
 
   <div class="cardbox docs-section" id="docs-keys">
     <h2>Keyboard</h2>
-    <p>Space or Enter flips a card. 1 to 4 grades it.</p>
+    <p>Space or Enter flips a card. 1 to 4 grades it. P pronounces the card on its final side.</p>
   </div>
 </section>
 
