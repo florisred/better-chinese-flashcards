@@ -14,9 +14,9 @@ function extract(name){
 }
 const aliases=(()=>{ for(const src of jsFiles){ const s=src.indexOf('const XLSX_ALIASES='), e=src.indexOf('};',s)+2; if(s>=0) return src.slice(s,e); } throw new Error('missing XLSX_ALIASES'); })();
 const seedFixes=(()=>{ for(const src of jsFiles){ const s=src.indexOf('const SEED_PINYIN_FIXES='), e=src.indexOf('];',s)+2; if(s>=0) return src.slice(s,e); } throw new Error('missing SEED_PINYIN_FIXES'); })();
-const src=[aliases,seedFixes,extract('isNew'),extract('nextInterval'),extract('medianOf'),extract('parseCSV'),extract('isSafeId'),extract('validImportedState'),extract('importFormatMatches'),extract('validateBackup'),extract('colLetter'),extract('rowsToCards'),extract('parseDeckDueDate'),extract('deckDueInfo'),extract('fixSeedPinyin'),extract('remainingNewCards'),extract('xmlEscape'),extract('crc32'),extract('zipStore'),extract('xlsxCell'),extract('buildXLSX')].join('\n');
-const factory=new Function(src+'; return {isNew,nextInterval,medianOf,parseCSV,isSafeId,validImportedState,importFormatMatches,validateBackup,colLetter,rowsToCards,parseDeckDueDate,deckDueInfo,fixSeedPinyin,remainingNewCards,buildXLSX};');
-const {isNew,nextInterval,medianOf,parseCSV,isSafeId,validImportedState,importFormatMatches,validateBackup,colLetter,rowsToCards,parseDeckDueDate,deckDueInfo,fixSeedPinyin,remainingNewCards,buildXLSX}=factory();
+const src=[aliases,seedFixes,extract('isNew'),extract('nextInterval'),extract('medianOf'),extract('detectCSVDelimiter'),extract('parseCSV'),extract('isSafeId'),extract('validImportedState'),extract('importFormatMatches'),extract('validateBackup'),extract('colLetter'),extract('rowsToCards'),extract('rowFromCells'),extract('textFromTNodes'),extract('parseDeckDueDate'),extract('deckDueInfo'),extract('fixSeedPinyin'),extract('remainingNewCards'),extract('xmlEscape'),extract('crc32'),extract('zipStore'),extract('xlsxCell'),extract('buildXLSX')].join('\n');
+const factory=new Function(src+'; return {isNew,nextInterval,medianOf,detectCSVDelimiter,parseCSV,isSafeId,validImportedState,importFormatMatches,validateBackup,colLetter,rowsToCards,rowFromCells,textFromTNodes,parseDeckDueDate,deckDueInfo,fixSeedPinyin,remainingNewCards,buildXLSX};');
+const {isNew,nextInterval,medianOf,detectCSVDelimiter,parseCSV,isSafeId,validImportedState,importFormatMatches,validateBackup,colLetter,rowsToCards,rowFromCells,textFromTNodes,parseDeckDueDate,deckDueInfo,fixSeedPinyin,remainingNewCards,buildXLSX}=factory();
 let fails=0;
 function check(name,cond){ if(!cond){ fails++; console.error('FAIL',name); } else console.log('ok',name); }
 check('isNew never studied', isNew({state:{reps:0,lapses:0}}));
@@ -50,6 +50,22 @@ check('quoted csv', parseCSV(quoted)[0].simplified==='a,b' && parseCSV(quoted)[0
 const rows=[['simplified','traditional','pinyin','meaning','deck','hsk','tags'],['你好','你好','nǐ hǎo','hello','HSK 1',1,'daily life, greetings']];
 check('rowsToCards header', rowsToCards(rows)[0].tags==='daily life, greetings');
 check('rowsToCards headerless', rowsToCards([['你好','你好','nǐ hǎo','hello','HSK 1',1,'greeting']])[0].meaning==='hello');
+check('rowFromCells A,B,D,E leaves C empty', (()=>{ const r=rowFromCells([{ref:'A1',value:'a'},{ref:'B1',value:'b'},{ref:'D1',value:'d'},{ref:'E1',value:'e'}]); return r.length===5 && r[2]==='' && r[3]==='d' && r[4]==='e'; })());
+check('rowFromCells no ref uses next column', (()=>{ const r=rowFromCells([{ref:'A1',value:'a'},{ref:'',value:'b'},{ref:'D1',value:'d'}]); return r.length===4 && r[1]==='b' && r[2]==='' && r[3]==='d'; })());
+check('rowFromCells AA column', rowFromCells([{ref:'AA1',value:'x'}]).length===27 && rowFromCells([{ref:'AA1',value:'x'}])[26]==='x');
+check('textFromTNodes ignores rPh', textFromTNodes([{textContent:'你好',closest:()=>null},{textContent:'nǐhǎo',closest:()=>({})},{textContent:'!',closest:()=>null}])==='你好!');
+check('semicolon CSV', (()=>{ const c=parseCSV('Chinese;Pinyin;English\n你好;nǐ hǎo;hello'); return c.length===1 && c[0].simplified==='你好' && c[0].pinyin==='nǐ hǎo' && c[0].meaning==='hello'; })());
+check('tab CSV', (()=>{ const c=parseCSV('Chinese\tPinyin\tEnglish\n你好\tnǐ hǎo\thello'); return c.length===1 && c[0].simplified==='你好' && c[0].pinyin==='nǐ hǎo' && c[0].meaning==='hello'; })());
+check('headers Chinese,Pinyin,English', (()=>{ const c=parseCSV('Chinese,Pinyin,English\n你好,nǐ hǎo,hello'); return c.length===1 && c[0].simplified==='你好' && c[0].pinyin==='nǐ hǎo' && c[0].meaning==='hello'; })());
+check('spaces after commas trimmed', (()=>{ const c=parseCSV('Chinese, Pinyin, English\n你好, nǐ hǎo, hello'); return c.length===1 && c[0].simplified==='你好' && c[0].pinyin==='nǐ hǎo' && c[0].meaning==='hello'; })());
+check('quote inside field is literal', (()=>{ const c=parseCSV('simplified,meaning\nsay "hi,hello'); return c.length===1 && c[0].simplified==='say "hi' && c[0].meaning==='hello'; })());
+check('headerless row trimmed', (()=>{ const c=parseCSV(' 你好 , 你好 , nǐ hǎo , hello '); return c.length===1 && c[0].simplified==='你好' && c[0].meaning==='hello'; })());
+check('headerless row positional', (()=>{ const c=parseCSV('你好,你好,nǐ hǎo,hello,HSK 1,1,greeting'); return c.length===1 && c[0].simplified==='你好' && c[0].meaning==='hello' && c[0].deck==='HSK 1'; })());
+check('Dutch headers via parseCSV', (()=>{ const c=parseCSV('Vereenvoudigd,Pin yin,Betekenis\n你好,nǐ hǎo,hello'); return c.length===1 && c[0].simplified==='你好' && c[0].pinyin==='nǐ hǎo' && c[0].meaning==='hello'; })());
+check('single header match is data, not header', (()=>{ const c=rowsToCards([['simplified','你好','nǐ hǎo','hello']]); return c.length===1 && c[0].simplified==='simplified' && c[0].meaning==='hello'; })());
+check('rowsToCards headerless trims values', (()=>{ const c=rowsToCards([[' 你好 ',' 你好 ',' nǐ hǎo ',' hello ']]); return c.length===1 && c[0].simplified==='你好' && c[0].meaning==='hello'; })());
+check('detectCSVDelimiter ignores quoted delimiters', detectCSVDelimiter('"a,b";c;d')===';' && detectCSVDelimiter('a,b,c')===',' && detectCSVDelimiter('a\tb\tc')==='\t');
+check('parseCSV warns on U+FFFD', (()=>{ try{ parseCSV('simplified,meaning\n\uFFFD,hello'); return false; }catch(e){ return e.message.includes('CSV UTF-8'); } })());
 check('safe id', isSafeId('abc-1_2') && !isSafeId('x"<script>') && !isSafeId(''));
 check('valid state', validImportedState({reps:1,ease:2.5,interval:3,due:1,lapses:0}) && !validImportedState({reps:'x',ease:2,interval:1,due:1,lapses:0}));
 check('colLetter AA', colLetter(26)==='AA' && colLetter(0)==='A');

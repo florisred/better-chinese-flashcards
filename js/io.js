@@ -261,29 +261,42 @@ function restoreBackup(data){
   return true;
 }
 document.getElementById('importJson').addEventListener('click',()=>importSelected('json'));
+function detectCSVDelimiter(firstLine){
+  const counts={',':0,';':0,'\t':0}; let inQ=false;
+  for(let i=0;i<firstLine.length;i++){
+    const ch=firstLine[i];
+    if(ch==='"'){
+      if(inQ && firstLine[i+1]==='"'){ i++; continue; }
+      inQ=!inQ;
+    } else if(!inQ && (ch===','||ch===';'||ch==='\t')) counts[ch]++;
+  }
+  let best=',', bestCount=0;
+  for(const d of [',',';','\t']) if(counts[d]>bestCount){ best=d; bestCount=counts[d]; }
+  return best;
+}
 function parseCSV(text){
   text=String(text).replace(/^\uFEFF/,''); // strip BOM — it would corrupt the first header
+  if(text.includes('\uFFFD')) throw new Error('This file contains replacement characters (U+FFFD). Save the file as "CSV UTF-8" and try again.');
+  const delim=detectCSVDelimiter(text.split(/\r\n|\r|\n/)[0]||'');
   const rows=[]; let row=[], cur='', inQ=false;
   for(let i=0;i<text.length;i++){ const ch=text[i];
-    if(ch==='"'){ if(inQ&&text[i+1]==='"'){cur+='"';i++;} else inQ=!inQ; }
-    else if(ch===','&&!inQ){ row.push(cur);cur=''; }
+    if(ch==='"'){
+      if(inQ){ if(text[i+1]==='"'){ cur+='"'; i++; } else inQ=false; }
+      else if(cur.trim()==='') inQ=true;
+      else cur+=ch;
+    }
+    else if(ch===delim&&!inQ){ row.push(cur);cur=''; }
     else if((ch==='\n'||ch==='\r')&&!inQ){ if(ch==='\r'&&text[i+1]==='\n')i++; row.push(cur); rows.push(row); row=[];cur=''; }
     else cur+=ch; }
   if(cur||row.length){ row.push(cur); rows.push(row); }
   if(!rows.length || !rows[0].length) return [];
-  const head=rows[0].map(h=>h.trim().toLowerCase());
-  const known=['simplified','traditional','pinyin','meaning','deck','hsk','tags','example_zh','example_en','notes','id','deckid'];
-  if(!head.some(h=>known.includes(h))){
-    // Header-less CSV: positional order matching rowsToCards.
-    return rows.filter(r=>r.some(v=>v.trim())).map(r=>({simplified:r[0]||'',traditional:r[1]||'',pinyin:r[2]||'',meaning:r[3]||'',deck:r[4]||'',hsk:r[5]||'',tags:r[6]||'',example_zh:r[7]||'',example_en:r[8]||'',notes:r[9]||''}));
-  }
-  return rows.slice(1).filter(r=>r.some(v=>v.trim())).map(r=>Object.fromEntries(head.map((h,i)=>[h,r[i]||''])));
+  return rowsToCards(rows);
 }
 document.getElementById('previewCsv').addEventListener('click',()=>{
   clearPendingImport('csv');
   const txt=document.getElementById('csvInput').value;
   if(!txt.trim()){ document.getElementById('csvMsg').textContent='Paste CSV first.'; return; }
-  const list=parseCSV(txt);
+  let list; try{ list=parseCSV(txt); }catch(e){ document.getElementById('csvMsg').textContent=e.message; return; }
   if(!list.length){ document.getElementById('csvMsg').textContent='No cards found in this CSV.'; return; }
   pendingImport={format:'csv',list,decksMeta:[]};
   renderImportPreview('csv',list,[],document.getElementById('csvMsg'));

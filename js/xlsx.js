@@ -67,21 +67,39 @@ async function readZip(buf){
   }
   return entries;
 }
+function textFromTNodes(tNodes){
+  return [...tNodes].filter(t=>!(typeof t.closest==='function' && t.closest('rPh'))).map(t=>t.textContent ?? '').join('');
+}
+function rowFromCells(cells){
+  const row=[]; let nextIndex=0;
+  for(const cell of cells){
+    const ref=cell?.ref||'';
+    const letters=ref.replace(/[0-9]+$/,'');
+    let index;
+    if(letters){
+      let n=0; for(const ch of letters) n=n*26+(ch.charCodeAt(0)-64);
+      index=n-1;
+    } else {
+      index=nextIndex;
+    }
+    while(row.length<=index) row.push('');
+    row[index]=cell?.value ?? '';
+    nextIndex=index+1;
+  }
+  return row;
+}
 function parseSheetXML(xmlText,shared){
   const doc=new DOMParser().parseFromString(xmlText,'application/xml');
   return [...doc.querySelectorAll('row')].map(row=>{
-    const cells={};
-    [...row.querySelectorAll('c')].forEach(c=>{
-      const ref=c.getAttribute('r')||''; const col=ref.replace(/[0-9]+$/,'');
+    const entries=[...row.querySelectorAll('c')].map(c=>{
+      const ref=c.getAttribute('r')||'';
       let val='';
       if(c.getAttribute('t')==='s'){ const v=c.querySelector('v'); val=shared[parseInt(v?.textContent||'-1')]||''; }
-      else if(c.getAttribute('t')==='inlineStr'){ val=[...c.querySelectorAll('t')].map(t=>t.textContent).join(''); }
-      else { const v=c.querySelector('v'); val=v?v.textContent:''; const is=c.querySelector('is'); if(is) val=[...is.querySelectorAll('t')].map(t=>t.textContent).join(''); }
-      cells[col]=val;
+      else if(c.getAttribute('t')==='inlineStr'){ val=textFromTNodes(c.querySelectorAll('t')); }
+      else { const v=c.querySelector('v'); val=v?v.textContent:''; const is=c.querySelector('is'); if(is) val=textFromTNodes(is.querySelectorAll('t')); }
+      return {ref,value:val};
     });
-    const colIndex=s=>{ let n=0; for(const ch of s) n=n*26+(ch.charCodeAt(0)-64); return n; };
-    const keys=Object.keys(cells).sort((a,b)=>colIndex(a)-colIndex(b));
-    return keys.map(k=>cells[k]);
+    return rowFromCells(entries);
   });
 }
 const XLSX_ALIASES={
@@ -99,17 +117,19 @@ const XLSX_ALIASES={
 function rowsToCards(rows){
   if(!rows.length) return [];
   const head=rows[0].map(h=>String(h||'').trim().toLowerCase());
-  const idx={}; head.forEach((h,i)=>{ for(const [key,aliases] of Object.entries(XLSX_ALIASES)){ if(aliases.includes(h)&&idx[key]===undefined) idx[key]=i; } });
-  const hasHeader=Object.keys(idx).length>0;
+  const idx={}; let headerMatches=0;
+  head.forEach((h,i)=>{ for(const [key,aliases] of Object.entries(XLSX_ALIASES)){ if(aliases.includes(h)){ headerMatches++; if(idx[key]===undefined) idx[key]=i; break; } } });
+  const hasHeader=headerMatches>=2;
   const start=hasHeader?1:0;
-  const get=(r,key)=>{ const i=idx[key]; return i===undefined?'':String(r[i]??'').trim(); };
-  const positional=r=>({simplified:r[0]||'',traditional:r[1]||'',pinyin:r[2]||'',meaning:r[3]||'',deck:r[4]||'',hsk:r[5]||'',tags:r[6]||'',example_zh:r[7]||'',example_en:r[8]||'',notes:r[9]||''});
+  const trimVal=v=>String(v??'').trim();
+  const get=(r,key)=>{ const i=idx[key]; return i===undefined?'':trimVal(r[i]); };
+  const positional=r=>({simplified:trimVal(r[0]),traditional:trimVal(r[1]),pinyin:trimVal(r[2]),meaning:trimVal(r[3]),deck:trimVal(r[4]),hsk:trimVal(r[5]),tags:trimVal(r[6]),example_zh:trimVal(r[7]),example_en:trimVal(r[8]),notes:trimVal(r[9])});
   return rows.slice(start).filter(r=>r.some(v=>String(v||'').trim())).map(r=> hasHeader?{simplified:get(r,'simplified'),traditional:get(r,'traditional'),pinyin:get(r,'pinyin'),meaning:get(r,'meaning'),deck:get(r,'deck'),hsk:get(r,'hsk'),tags:get(r,'tags'),example_zh:get(r,'example_zh'),example_en:get(r,'example_en'),notes:get(r,'notes')} : positional(r));
 }
 async function parseXLSX(buffer){
   const entries=await readZip(buffer);
   let shared=[];
-  if(entries['xl/sharedStrings.xml']){ const d=new DOMParser().parseFromString(new TextDecoder().decode(entries['xl/sharedStrings.xml']),'application/xml'); shared=[...d.querySelectorAll('si')].map(si=>[...si.querySelectorAll('t')].map(t=>t.textContent).join('')); }
+  if(entries['xl/sharedStrings.xml']){ const d=new DOMParser().parseFromString(new TextDecoder().decode(entries['xl/sharedStrings.xml']),'application/xml'); shared=[...d.querySelectorAll('si')].map(si=>textFromTNodes(si.querySelectorAll('t'))); }
   const sheetNames=Object.keys(entries).filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a,b)=>parseInt(a.match(/sheet(\d+)/)[1])-parseInt(b.match(/sheet(\d+)/)[1]));
   if(!sheetNames.length) throw new Error('No worksheet found in this .xlsx file');
   // Every sheet is imported (each sheet's first row is treated as its header).
