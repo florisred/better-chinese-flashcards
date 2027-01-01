@@ -22,8 +22,46 @@ ipcMain.on('store:load', (event) => {
   try {
     const file = dataFile();
     if (fs.existsSync(file)) {
-      result = fs.readFileSync(file, 'utf8');
-      loadFailed = false;
+      const text = fs.readFileSync(file, 'utf8');
+      try {
+        JSON.parse(text);
+        result = text;
+        loadFailed = false;
+      } catch (e) {
+        // Damaged data.json must not be returned: the page would seed
+        // starter decks and the next save would copy it over the good
+        // .bak. Preserve the damaged file, then fall back to .bak.
+        try { fs.copyFileSync(file, file + '.corrupt-' + Date.now() + '.json'); } catch (copyError) { console.error('store:load failed to preserve damaged data:', copyError); }
+        const bak = file + '.bak';
+        let bakText = null;
+        if (fs.existsSync(bak)) {
+          try {
+            bakText = fs.readFileSync(bak, 'utf8');
+            JSON.parse(bakText);
+          } catch (bakError) { bakText = null; }
+        }
+        if (bakText !== null) {
+          try {
+            fs.copyFileSync(bak, file);
+            result = bakText;
+            loadFailed = false;
+          } catch (restoreError) {
+            console.error('store:load failed to restore .bak:', restoreError);
+            loadFailed = true;
+            dialog.showErrorBox(
+              'Saved progress could not be read',
+              'Your saved progress could not be read. It has not been changed. Close the app and try again.'
+            );
+          }
+        } else {
+          console.error('store:load found invalid JSON and no valid .bak:', e);
+          loadFailed = true;
+          dialog.showErrorBox(
+            'Saved progress could not be read',
+            'Your saved progress could not be read. It has not been changed. Close the app and try again.'
+          );
+        }
+      }
     }
   } catch (e) {
     // A missing file is handled above by existsSync, so this catch only
@@ -49,7 +87,7 @@ ipcMain.on('store:save', (event, payload) => {
     try { JSON.parse(payload); } catch (e) { console.error('store:save rejected invalid JSON payload:', e); return; } // never write invalid JSON
     const file = dataFile();
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    if (fs.existsSync(file)) { try { fs.copyFileSync(file, file + '.bak'); } catch (e) { console.error('store:save failed to copy previous file to .bak:', e); } }
+    if (fs.existsSync(file)) { try { JSON.parse(fs.readFileSync(file, 'utf8')); fs.copyFileSync(file, file + '.bak'); } catch (e) { console.error('store:save skipped copying invalid previous file to .bak:', e); } }
     const tmp = file + '.tmp';
     fs.writeFileSync(tmp, payload, 'utf8');
     fs.renameSync(tmp, file);
@@ -93,12 +131,23 @@ function createWindow() {
   win.on('closed', () => { if (app) app.quit(); });
 }
 
-app.whenReady().then(() => {
-  createWindow();
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    const win = BrowserWindow.getAllWindows()[0];
+    if (win) {
+      if (typeof win.isMinimized === 'function' && win.isMinimized()) win.restore();
+      if (typeof win.focus === 'function') win.focus();
+    }
   });
-});
+  app.whenReady().then(() => {
+    createWindow();
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    });
+  });
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
