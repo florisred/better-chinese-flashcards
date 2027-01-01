@@ -1,6 +1,6 @@
 {
   "name": "better-chinese-flashcards",
-  "version": "1.0.3",
+  "version": "0.0.4",
   "description": "Flashcards for simplified and traditional Chinese, with spaced repetition.",
   "author": { "name": "Better Chinese Flashcards" },
   "main": "main.js",
