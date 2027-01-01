@@ -1,6 +1,6 @@
 // Study: queue, card rendering, side controls, presets, delegation/keyboard.
 // Classic script: shares the global scope with the other js/ files; load order is the order in index.html.
-let queue=[], qIndex=0, stage=0, currentCard=null, queueDate=null, practice=false;
+let queue=[], qIndex=0, stage=0, currentCard=null, queueDate=null, practice=false, lastGradeUndo=null;
 function maxStage(){ return state.settings.threeSided ? 2 : 1; }
 function isFinalStage(){ return stage>=maxStage(); }
 function sideOrder(){ return [state.settings.side1, state.settings.side2, state.settings.side3]; }
@@ -57,7 +57,7 @@ function buildQueue(extra=false){
     state.sessions.push({date:dayKey(new Date()),done:state.session.done,total:state.session.total,correct:state.session.correct});
     if(state.sessions.length>100) state.sessions=state.sessions.slice(-100);
   }
-  practice=false;
+  practice=false; lastGradeUndo=null;
   queue=shuffleQueue([...due,...news]); qIndex=0; stage=0; queueDate=todayStr(); state.session={done:0,total:queue.length,correct:0};
   currentCard=queue[0]||null;
   renderStudyDeckSummary(); renderStudy();
@@ -88,7 +88,7 @@ function restartSession(){
     return d && !d.archived && state.cards.some(x=>x.id===c.id);
   });
   if(!restarted.length){ buildQueue(); return; }
-  practice=true;
+  practice=true; lastGradeUndo=null;
   // Re-shuffled on every restart, so a repeat pass is not the same order again.
   queue=shuffleQueue(restarted); qIndex=0; stage=0; queueDate=todayStr();
   state.session={done:0,total:queue.length,correct:0};
@@ -149,7 +149,7 @@ function renderStudy(){
   if(!queue.length || qIndex>=queue.length){
     const extra=extraCardCount();
     const continueNote=extra>0?`<button class="flipbtn" data-action="continue">Continue with more cards</button><p class="muted small">Next batch: up to ${state.settings.newPerDay} new cards${extra>state.settings.newPerDay?` (${extra} still available)`:''}. Grades count normally, past the daily lesson.</p>`:'';
-    area.innerHTML=`<div class="flash"><div class="big">Done for now</div><p class="muted">${state.session.total?`Reviewed ${state.session.done} of ${state.session.total}.`:'No cards due.'}</p><button class="flipbtn" data-action="rebuild">Restart session</button>${continueNote}</div>`;
+    area.innerHTML=`<div class="flash"><div class="big">Done for now</div><p class="muted">${state.session.total?`Reviewed ${state.session.done} of ${state.session.total}.`:'No cards due.'}</p>${lastGradeUndo?'<button class="flipbtn" data-action="go-back">← Go back</button>':''}<button class="flipbtn" data-action="rebuild">Restart session</button>${continueNote}</div>`;
     fill.style.width='100%'; return;
   }
   currentCard=queue[qIndex]; const c=currentCard;
@@ -172,6 +172,7 @@ function renderStudy(){
       <div class="meta">${escHtml(deckName(c.deckId))}, ${qIndex+1} of ${queue.length}</div>
       ${body}
       ${finalExtras}
+      ${lastGradeUndo?`<div class="flex" style="justify-content:center;margin-top:12px"><button class="secondary" data-action="go-back">← Go back</button></div>`:''}
       ${!final?`<button class="flipbtn" data-action="advance">${state.settings.threeSided?'Reveal next side':'Flip card'}</button>`:''}
       ${final?`<div class="grades">
         <button class="grade a" data-action="rate" data-grade="again">Again<small>this session</small></button>
@@ -186,7 +187,48 @@ function renderStudy(){
   document.getElementById('flashCard').addEventListener('click',e=>{ if(!e.target.closest('button')){ if(stage>0){ stage--; renderStudy(); } else advanceStage(); } });
 }
 function flipCard(){ advanceStage(); }
+// Snapshot everything a grade can change, taken before grading, so Go back
+// can restore the card, the session counts, today's log entry and any
+// completed-session record exactly. Pure apart from the state/todayStr
+// globals, so tests can exercise it directly.
+function captureGradeUndo(card, practice, qIndex, queueLength){
+  const entry=state.log.find(x=>x.date===todayStr());
+  return { cardId:card.id, practice:!!practice, state:{...card.state}, qIndex, queueLength,
+    session:{...state.session}, sessionsLength:(state.sessions||[]).length,
+    logEntry: entry ? {...entry} : null };
+}
+function applyGradeUndo(snapshot){
+  if(!snapshot) return null;
+  const card=state.cards.find(x=>x.id===snapshot.cardId);
+  if(!card) return null;
+  card.state={...snapshot.state};
+  state.session={...snapshot.session};
+  state.sessions=(state.sessions||[]).slice(0, snapshot.sessionsLength);
+  const todayEntry=state.log.find(x=>x.date===todayStr());
+  if(snapshot.logEntry){
+    if(todayEntry) Object.assign(todayEntry, snapshot.logEntry);
+    else state.log.push({...snapshot.logEntry});
+  } else if(todayEntry){
+    // The grade created today's entry; undo removes it again.
+    state.log=state.log.filter(x=>x.date!==todayStr());
+  }
+  return { qIndex:snapshot.qIndex, queueLength:snapshot.queueLength };
+}
+// Go back: undo only the most recent grade. The card returns on its final
+// side so it can be graded again; grading again replaces the snapshot.
+function undoLastGrade(){
+  if(!lastGradeUndo) return;
+  const snapshot=lastGradeUndo; lastGradeUndo=null;
+  const restored=applyGradeUndo(snapshot);
+  if(!restored) return;
+  queue=queue.slice(0, restored.queueLength);
+  qIndex=restored.qIndex; stage=maxStage();
+  currentCard=queue[qIndex]||null;
+  if(document.activeElement) document.activeElement.blur();
+  save(); renderStudy();
+}
 function rate(g){ if(!currentCard) return;
+  lastGradeUndo=captureGradeUndo(currentCard, practice, qIndex, queue.length);
   if(practice){
     // Practice pass (Restart session): advance only. Do not re-schedule,
     // re-log, or record a session — the cards were already graded once.
@@ -442,6 +484,7 @@ document.addEventListener('click',e=>{
   else if(a==='continue') continueSession();
   else if(a==='choose-decks') showView('decks');
   else if(a==='advance') advanceStage();
+  else if(a==='go-back') undoLastGrade();
   else if(a==='rate') rate(btn.dataset.grade);
   else if(a==='edit') editCard(btn.dataset.id);
   else if(a==='delete-card') deleteCard(btn.dataset.id);
@@ -456,6 +499,7 @@ document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey) return;
   if(!document.getElementById('view-study').classList.contains('active')) return;
   if(['INPUT','TEXTAREA','SELECT','BUTTON'].includes(document.activeElement.tagName)) return;
+  if(e.key==='Backspace' || e.key.toLowerCase()==='u'){ if(lastGradeUndo){ e.preventDefault(); undoLastGrade(); } return; }
   if(e.code==='Space'||e.key==='Enter'){ e.preventDefault(); if(!isFinalStage()) advanceStage(); }
   if(isFinalStage() && ['1','2','3','4'].includes(e.key)) rate(['again','hard','good','easy'][parseInt(e.key)-1]);
   if(isFinalStage() && e.key.toLowerCase()==='p' && currentCard){

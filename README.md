@@ -68,7 +68,7 @@ Hard, Good and Easy due times are set to 04:00 local time, counting from the stu
 - Your own cards and decks: add and edit cards, create decks, search cards in **Browse**, rename decks, and archive decks.
 - Import and export: import Excel, CSV, or JSON files, export Excel, CSV, or JSON files, and download a full backup. Preview a file before import.
 - Statistics: the **Stats** tab shows retention, due cards, habits, sessions, per-deck results, and results by HSK level.
-- Keyboard and theme: press Space or Enter to flip a card, and press 1, 2, 3, or 4 to grade it. The header button switches Dark mode and Light mode.
+- Keyboard and theme: press Space or Enter to flip a card, and press 1, 2, 3, or 4 to grade it. Press Backspace or U (or use **Go back**) to undo the last grade after a misclick. The header button switches Dark mode and Light mode.
 - In-app guide: the **Docs** tab has a searchable guide to the app.
 - Deck due date: set an optional due date as a reminder for a deck. It does not change the card schedule.
 
