@@ -8,14 +8,26 @@ function advanceStage(){ if(stage<maxStage()) stage++; renderStudy(); }
 function remainingNewCards(newPerDay, introducedToday){
   return Math.max(0, newPerDay - introducedToday);
 }
+// Fisher–Yates shuffle on a copy, so the caller's array is left untouched.
+// `rng` is injectable for tests; production uses Math.random.
+function shuffleQueue(items, rng=Math.random){
+  const out=[...items];
+  for(let i=out.length-1; i>0; i--){
+    const j=Math.floor(rng()*(i+1));
+    [out[i], out[j]]=[out[j], out[i]];
+  }
+  return out;
+}
 function buildQueue(){
   const now=Date.now();
   // Archived decks never enter the queue, whatever the selection says.
   let pool=state.cards.filter(c=>{ const d=state.decks.find(x=>x.id===c.deckId); return d && !d.archived; });
   const sel=selectedDeckIds();
   if(sel!=='all') pool=pool.filter(c=>sel.includes(c.deckId));
-  // Reviewed cards that are due come first; brand-new cards (reps === 0) are capped by new-per-day.
-  const due=pool.filter(c=>!isNew(c) && c.state.due<=now).sort((a,b)=>a.state.due-b.state.due);
+  // Due reviewed cards and brand-new cards (reps === 0, capped by new-per-day)
+  // are mixed together and shuffled, so the same set never appears in the
+  // same 1, 2, 3… order from one session to the next.
+  const due=pool.filter(c=>!isNew(c) && c.state.due<=now);
   const todayEntry=state.log.find(x=>x.date===todayStr());
   const introducedToday=todayEntry ? (todayEntry.introduced||0) : 0;
   const remaining=remainingNewCards(state.settings.newPerDay, introducedToday);
@@ -27,7 +39,7 @@ function buildQueue(){
     if(state.sessions.length>100) state.sessions=state.sessions.slice(-100);
   }
   practice=false;
-  queue=[...due,...news]; qIndex=0; stage=0; queueDate=todayStr(); state.session={done:0,total:queue.length,correct:0};
+  queue=shuffleQueue([...due,...news]); qIndex=0; stage=0; queueDate=todayStr(); state.session={done:0,total:queue.length,correct:0};
   currentCard=queue[0]||null;
   renderStudyDeckSummary(); renderStudy();
 }
@@ -58,7 +70,8 @@ function restartSession(){
   });
   if(!restarted.length){ buildQueue(); return; }
   practice=true;
-  queue=restarted; qIndex=0; stage=0; queueDate=todayStr();
+  // Re-shuffled on every restart, so a repeat pass is not the same order again.
+  queue=shuffleQueue(restarted); qIndex=0; stage=0; queueDate=todayStr();
   state.session={done:0,total:queue.length,correct:0};
   currentCard=queue[0]||null;
   renderStudyDeckSummary(); renderStudy();

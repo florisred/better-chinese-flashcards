@@ -1,6 +1,7 @@
 # tasks.md
 
 ## Done
+- [x] Randomised study order: `buildQueue()` and `restartSession()` now Fisher–Yates shuffle the combined due + new queue (`shuffleQueue()`, injectable RNG for tests) instead of due-date / creation order, reshuffled on every build and restart. Docs updated.
 - [x] Release gate: `tools/release-check.js` + `npm run release:check` / `release:template` + CI tag gate. No release without a committed, ticked `.agents/release-review.md` for the exact version/commit, a clean tree, syntax/test/forbidden-pattern/id/script-order checks. First full-code review found and fixed 6 bugs: secondary-save fallback never read back, malformed saved data reseeded over progress (now `sanitizeLoadedState`/`acceptParsed`), `SEED_DECKS` aliasing, backup preview accepted files restore rejected, Stats “Most due” mutated by largest-deck sort, Add/Edit reported “Saved.” for a stale edit / archived-deck fallback.
 - [x] Split `index.html` (150 KB, one script block) into markup + `css/app.css` + 9 classic scripts in `js/` (core, study, browse, add, decks, stats, io, xlsx, docs-init) — verbatim relocation, no code changes; tests now extract from `js/*.js`; `package.json` build files include `css/` + `js/`. Verified in browser over HTTP and `file://` (162 seeds, all tabs render).
 - [x] Pre-commit baseline of uncommitted per-deck export/import + study panel work.
