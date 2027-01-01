@@ -2,6 +2,9 @@
 
 Add one line per lesson, newest first. Do not turn this into a changelog.
 
+## 2027-01-01 — Restart session rebuilt an empty queue
+- `buildQueue()` recomputes due + new, so right after a session it is always empty (graded cards are no longer due, today's new cap is spent) — Restart looked dead. Restart now repeats the previous queue as a `practice` pass (`restartSession()`/`dedupeQueue()`), and `rate()` skips `gradeCard()`/logging while `practice` is true, so a repeat cannot re-schedule or double-count cards.
+
 ## 2026-12-31 — 3-sided mode: keep the permutation, swap on pick
 - Disabling already-used fields on Side 1–3 made reordering awkward (changing one side alone was impossible). Instead, picking a field used by another side swaps the two sides, so `side1/side2/side3` always stay a permutation of Chinese/Pinyin/English; `normalizeSettings` repairs duplicates the same way. Study state is now `stage` (0..maxStage) rather than a `flipped` boolean — grades only on the final stage.
 - Session setup folds via `setupCollapsed` + `.study-panel.collapsed .study-body{display:none}`; the summary and Hide/Show toggle stay visible.

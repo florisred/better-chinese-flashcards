@@ -1,6 +1,6 @@
 // Study: queue, card rendering, side controls, presets, delegation/keyboard.
 // Classic script: shares the global scope with the other js/ files; load order is the order in index.html.
-let queue=[], qIndex=0, stage=0, currentCard=null, queueDate=null;
+let queue=[], qIndex=0, stage=0, currentCard=null, queueDate=null, practice=false;
 function maxStage(){ return state.settings.threeSided ? 2 : 1; }
 function isFinalStage(){ return stage>=maxStage(); }
 function sideOrder(){ return [state.settings.side1, state.settings.side2, state.settings.side3]; }
@@ -26,7 +26,40 @@ function buildQueue(){
     state.sessions.push({date:dayKey(new Date()),done:state.session.done,total:state.session.total,correct:state.session.correct});
     if(state.sessions.length>100) state.sessions=state.sessions.slice(-100);
   }
+  practice=false;
   queue=[...due,...news]; qIndex=0; stage=0; queueDate=todayStr(); state.session={done:0,total:queue.length,correct:0};
+  currentCard=queue[0]||null;
+  renderStudyDeckSummary(); renderStudy();
+}
+// Restart repeats the cards just studied (the current queue, de-duplicated),
+// as a practice pass: grading again must not re-schedule cards or re-count
+// new cards, so rate() skips gradeCard() while practice is true. Rebuilding
+// from due/new instead would always come up empty right after a session —
+// graded cards are no longer due and today's new-card cap is exhausted —
+// which is why Restart used to appear to do nothing.
+// With no previous queue to repeat, fall back to a fresh buildQueue().
+function dedupeQueue(queue){
+  const seen=new Set(), out=[];
+  for(const c of queue){
+    if(!c || seen.has(c.id)) continue;
+    seen.add(c.id); out.push(c);
+  }
+  return out;
+}
+function restartSession(){
+  if(state.session && state.session.done>0 && state.session.done<state.session.total){
+    state.sessions.push({date:dayKey(new Date()),done:state.session.done,total:state.session.total,correct:state.session.correct});
+    if(state.sessions.length>100) state.sessions=state.sessions.slice(-100);
+    save();
+  }
+  const restarted=dedupeQueue(queue).filter(c=>{
+    const d=state.decks.find(x=>x.id===c.deckId);
+    return d && !d.archived && state.cards.some(x=>x.id===c.id);
+  });
+  if(!restarted.length){ buildQueue(); return; }
+  practice=true;
+  queue=restarted; qIndex=0; stage=0; queueDate=todayStr();
+  state.session={done:0,total:queue.length,correct:0};
   currentCard=queue[0]||null;
   renderStudyDeckSummary(); renderStudy();
 }
@@ -107,7 +140,16 @@ function renderStudy(){
   document.getElementById('flashCard').addEventListener('click',e=>{ if(!e.target.closest('button')){ if(stage>0){ stage--; renderStudy(); } else advanceStage(); } });
 }
 function flipCard(){ advanceStage(); }
-function rate(g){ if(!currentCard) return; gradeCard(currentCard,g); qIndex++; stage=0; if(document.activeElement) document.activeElement.blur();
+function rate(g){ if(!currentCard) return;
+  if(practice){
+    // Practice pass (Restart session): advance only. Do not re-schedule,
+    // re-log, or record a session — the cards were already graded once.
+    qIndex++; stage=0; if(document.activeElement) document.activeElement.blur();
+    state.session.done++; if(g!=='again') state.session.correct++;
+    if(g==='again'){ queue.push(currentCard); state.session.total++; }
+    renderStudy(); return;
+  }
+  gradeCard(currentCard,g); qIndex++; stage=0; if(document.activeElement) document.activeElement.blur();
   if(g==='again'){ queue.push(currentCard); state.session.total++; }
   // Record the completed session exactly once (when the last card is graded).
   if(queue.length && qIndex>=queue.length && state.session.total>0){
@@ -131,7 +173,7 @@ function editCard(id){
   document.getElementById('formMsg').textContent='Editing does not change progress or schedule.';
   window.scrollTo(0,0);
 }
-document.getElementById('rebuildQueue').addEventListener('click',()=>{ buildQueue(); if(document.activeElement) document.activeElement.blur(); });
+document.getElementById('rebuildQueue').addEventListener('click',()=>{ restartSession(); if(document.activeElement) document.activeElement.blur(); });
 // Segmented controls: exactly one Main per side; the Also-show option equal to
 // Main is disabled, so a side can never show the same field twice. Front and
 // back mains are independent — changing one never moves the other. Changes
@@ -226,7 +268,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('click',e=>{
   const btn=e.target.closest('[data-action]'); if(!btn) return;
   const a=btn.dataset.action;
-  if(a==='rebuild') buildQueue();
+  if(a==='rebuild') restartSession();
   else if(a==='choose-decks') showView('decks');
   else if(a==='advance') advanceStage();
   else if(a==='rate') rate(btn.dataset.grade);
