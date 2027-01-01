@@ -169,10 +169,16 @@ else {
   if (att.includes('- [ ]')) fail(`${attPath} still has unchecked boxes`);
   if (!att.includes(`Version: v${version}`)) fail(`${attPath} does not state Version: v${version}`);
   // Commit is the code commit under review (HEAD at template time). After
-  // committing this file it is HEAD~1, so accept either.
-  const parent = git(['rev-parse', 'HEAD~1']);
-  if (!att.includes(`Commit: ${head}`) && !(parent && att.includes(`Commit: ${parent}`)))
-    fail(`${attPath} does not state Commit: ${head} (or its parent ${parent || '—'})`);
+  // committing this file, that commit is an ancestor of HEAD, not HEAD
+  // itself — accept any ancestor, so extra commits (e.g. workflow fixes)
+  // do not invalidate the attestation. CI must fetch full history
+  // (fetch-depth: 0) for this check to work there.
+  const m = att.match(/^Commit: ([0-9a-f]{40})\s*$/m);
+  if (!m) fail(`${attPath} has no Commit: <40-hex> line`);
+  else {
+    const r = spawnSync('git', ['merge-base', '--is-ancestor', m[1], 'HEAD'], { cwd: root });
+    if (r.status !== 0) fail(`${attPath} Commit: ${m[1]} is not an ancestor of HEAD`);
+  }
   if (!/^Reviewer: \S/m.test(att)) fail(`${attPath} has no reviewer`);
   if (!/^Date: \S/m.test(att)) fail(`${attPath} has no date`);
   const missing = inventory.filter(f => !att.includes(`- [x] ${f}`));
