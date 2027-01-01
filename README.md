@@ -23,7 +23,9 @@ If Windows warns you about the file, choose **More info**, then choose **Run any
 
 ### Mac
 
-If Mac says the app is damaged, move the app to Applications. Then open a terminal, type this command, and press Enter:
+1. Move the app to Applications and try to open it once.
+2. Open System Settings, then Privacy & Security, scroll down and choose **Open Anyway**.
+3. If macOS still says the app is damaged, open a terminal, type this command, and press Enter:
 
 ```bash
 xattr -cr "/Applications/Better Chinese Flashcards.app"
